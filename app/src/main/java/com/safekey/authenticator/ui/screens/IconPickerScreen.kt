@@ -50,6 +50,7 @@ import com.safekey.authenticator.icons.IconBitmapCache
 import com.safekey.authenticator.icons.IconMatcher
 import com.safekey.authenticator.icons.InstalledIconPack
 import com.safekey.authenticator.icons.PackIcon
+import com.safekey.authenticator.icons.iconPackDisplayNames
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.navigation.Screen
@@ -113,6 +114,14 @@ fun IconPickerScreen(
     val packKey = activePacks.joinToString("|") { it.uuid + ":" + it.version }
     val (_, icons) = remember(packKey, query, issuer) {
         mergeIcons(activePacks, issuer, query)
+    }
+    // Names are only labels; two packs can share one. The helper appends a
+    // short UUID when that happens, so both chips and duplicate icons can be
+    // told apart without hiding either pack.
+    val enabledNames = remember(enabledPacks) { iconPackDisplayNames(enabledPacks) }
+    val activeNames = remember(activePacks) { iconPackDisplayNames(activePacks) }
+    val nameGroups = remember(icons) {
+        icons.groupBy { IconMatcher.normalize(it.icon.name) }
     }
 
     Scaffold(
@@ -178,7 +187,7 @@ fun IconPickerScreen(
                                 onClick = { packFilter = item.uuid },
                                 label = {
                                     Text(
-                                        item.name,
+                                        enabledNames[item.uuid] ?: item.name,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -221,8 +230,19 @@ fun IconPickerScreen(
                     )
                 }
                 items(icons, key = { it.key }) { picked ->
+                    val group = nameGroups[IconMatcher.normalize(picked.icon.name)].orEmpty()
+                    // Same name in two packs: label the source pack. Several
+                    // variants inside one pack: label the file stem instead.
+                    val subLabel = when {
+                        group.size <= 1 -> null
+                        group.any { it.packUuid != picked.packUuid } ->
+                            activeNames[picked.packUuid]
+                        else -> picked.icon.relativePath
+                            .takeIf { it != picked.icon.name }
+                    }
                     IconTile(
                         label = picked.icon.name,
+                        subLabel = subLabel,
                         icon = picked.icon,
                         onClick = {
                             vm.setAccountIconFromPack(accountId, picked.icon) { onBack() }
@@ -238,23 +258,21 @@ fun IconPickerScreen(
  * Combines the enabled packs into the two lists the grid shows: suggestions
  * for this issuer (before the full set) and every icon or search result.
  *
- * With several packs, duplicates are removed by icon name so a 1000-icon pack
- * dropped next to another does not show the same brand twice. Selecting a
- * single pack chip still exposes that pack's own variant.
+ * Icons are keyed by pack + path, never by name: two packs may both contain a
+ * "Google" icon, and both must remain pickable. The grid labels the source
+ * pack when a name occurs in more than one active pack.
  */
 private fun mergeIcons(
     packs: List<InstalledIconPack>,
     issuer: String,
     query: String
 ): Pair<List<PickIcon>, List<PickIcon>> {
-    val dedupeNames = packs.size > 1
     val suggested = ArrayList<PickIcon>()
     val seen = HashSet<String>()
 
     fun add(target: MutableList<PickIcon>, pack: InstalledIconPack, icon: PackIcon): Boolean {
-        val dedupeKey = if (dedupeNames) IconMatcher.normalize(icon.name)
-        else pack.uuid + "/" + icon.relativePath
-        if (!seen.add(dedupeKey)) return false
+        val identity = pack.uuid + "/" + icon.relativePath
+        if (!seen.add(identity)) return false
         target.add(PickIcon(pack.uuid, icon))
         return true
     }
@@ -285,8 +303,13 @@ private fun mergeIcons(
 }
 
 @Composable
-private fun IconTile(label: String, icon: PackIcon?, onClick: () -> Unit) {
-    IconTileFrame(label = label, onClick = onClick) {
+private fun IconTile(
+    label: String,
+    subLabel: String? = null,
+    icon: PackIcon?,
+    onClick: () -> Unit
+) {
+    IconTileFrame(label = label, subLabel = subLabel, onClick = onClick) {
         if (icon != null) {
             PackIconBitmap(icon = icon, size = 48.dp)
         } else {
@@ -312,7 +335,12 @@ private fun GlyphTile(label: String, vector: ImageVector, onClick: () -> Unit) {
 }
 
 @Composable
-private fun IconTileFrame(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun IconTileFrame(
+    label: String,
+    subLabel: String? = null,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -329,6 +357,16 @@ private fun IconTileFrame(label: String, onClick: () -> Unit, content: @Composab
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 4.dp)
         )
+        if (subLabel != null) {
+            Text(
+                text = subLabel,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 1.dp)
+            )
+        }
     }
 }
 

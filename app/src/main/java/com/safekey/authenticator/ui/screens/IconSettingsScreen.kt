@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.icons.InstalledIconPack
+import com.safekey.authenticator.icons.iconPackDisplayNames
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.SectionHeader
 import com.safekey.authenticator.ui.components.SettingRow
@@ -40,13 +41,16 @@ import com.safekey.authenticator.ui.components.scrollBelowTopBar
  * Settings → Appearance → Icons.
  *
  * Plain settings rows: the "show icons" switch (off by default), the import
- * row, then one row per installed pack (name, version/icon count, delete).
+ * row, then one row per installed pack (name, version/icon count, on/off
+ * switch, delete). Packs with the same display name get a short UUID suffix
+ * so both stay visible and distinguishable.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IconSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     val settings by vm.settings.collectAsState()
     val packs by vm.iconPacks.collectAsState()
+    val packNames = remember(packs) { iconPackDisplayNames(packs) }
     val context = LocalContext.current
     var importing by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<InstalledIconPack?>(null) }
@@ -148,7 +152,7 @@ fun IconSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                     val enabled = pack.uuid !in settings.disabledIconPacks
                     SettingRow(
                         icon = AppIcons.Palette,
-                        title = pack.name,
+                        title = packNames[pack.uuid] ?: pack.name,
                         description = stringResource(
                             R.string.icon_pack_version,
                             pack.version,
