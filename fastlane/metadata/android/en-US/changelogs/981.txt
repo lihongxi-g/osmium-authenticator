@@ -1,0 +1,3 @@
+New: enable several Aegis icon packs at once and browse them together or separately; zoom and crop gallery icons; keep supported icons in Aegis JSON import and export.
+New: encrypted .osmium export for other authenticators that implement the public format.
+Changed: the Terms of Use and Privacy Policy are read per installed app version.
