@@ -44,6 +44,7 @@ sealed class Screen {
     object Export : Screen()
     /** Plaintext export for users migrating to another authenticator. */
     object ExportToOthers : Screen()
+    object MigrationFile : Screen()
     object Import : Screen()
     /** WebDAV backup to a user-configured server on the local network. */
     object WebDav : Screen()
@@ -145,7 +146,7 @@ class NavigationState(initial: Screen = Screen.Accounts) {
 /** Screens that are unavailable while the root security restriction is active. */
 fun Screen.isRootBlocked(): Boolean = when (this) {
     is Screen.WebDav, is Screen.WebDavPassword, is Screen.AutoBackup, is Screen.LanTransfer,
-    is Screen.ThirdPartyImport, is Screen.GoogleImport, is Screen.FileImport -> true
+    is Screen.ThirdPartyImport, is Screen.GoogleImport, is Screen.FileImport, is Screen.MigrationFile -> true
     // The verification switches only weaken the app's own checks, so a
     // compromised device must not reach them at all.
     is Screen.VerifySettings -> true

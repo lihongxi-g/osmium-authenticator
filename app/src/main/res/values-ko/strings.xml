@@ -792,4 +792,24 @@
     <string name="icon_letter_desc">아이콘이 없으면 테마 색의 첫 글자 표시</string>
     <string name="icon_custom_pick">갤러리에서 선택</string>
     <string name="icon_custom_failed">이미지를 읽을 수 없습니다</string>
+    <string name="secure_migration_title">암호화 마이그레이션</string>
+    <string name="secure_migration_description">.osmium 파일 가져오기 또는 내보내기</string>
+    <string name="secure_migration_pick_accounts">내보낼 계정 선택</string>
+    <string name="secure_migration_select_all">모두 선택</string>
+    <string name="secure_migration_export">내보내기</string>
+    <string name="secure_migration_import">암호화 파일 가져오기</string>
+    <string name="secure_migration_preview">새 항목으로 추가할 계정 선택</string>
+    <string name="secure_migration_icons_skipped">아이콘 %1$d개를 포함하지 못했습니다.</string>
+    <string name="secure_migration_password">마이그레이션 비밀번호</string>
+    <string name="secure_migration_password_note">비밀번호를 파일과 따로 보관하세요. 가져올 때 필요합니다.</string>
+    <string name="secure_migration_save_file">파일 저장</string>
+    <string name="secure_migration_open">잠금 해제</string>
+    <string name="secure_migration_saved">암호화 파일을 저장했습니다.</string>
+    <string name="secure_migration_error_password">비밀번호가 틀렸거나 파일이 손상되었습니다.</string>
+    <string name="secure_migration_error_memory">메모리가 부족합니다. 메모리가 더 큰 기기에서 시도하세요.</string>
+    <string name="secure_migration_error_size">파일이 16 MiB 한도를 초과했습니다.</string>
+    <string name="secure_migration_error_version">지원하지 않는 파일 버전입니다.</string>
+    <string name="secure_migration_error_account">옮길 수 없는 계정이 있습니다. 선택한 계정을 확인하세요.</string>
+    <string name="secure_migration_error_format">유효하지 않은 Osmium 마이그레이션 파일입니다.</string>
+    <string name="secure_migration_error_io">파일을 읽거나 저장할 수 없습니다.</string>
 </resources>

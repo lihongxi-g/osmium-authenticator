@@ -792,4 +792,24 @@
     <string name="icon_letter_desc">Ohne Symbol den Anfangsbuchstaben in einer Themenfarbe zeigen</string>
     <string name="icon_custom_pick">Aus Galerie wählen</string>
     <string name="icon_custom_failed">Bild konnte nicht gelesen werden</string>
+    <string name="secure_migration_title">Verschlüsselter Umzug</string>
+    <string name="secure_migration_description">.osmium-Dateien importieren oder exportieren</string>
+    <string name="secure_migration_pick_accounts">Konten zum Exportieren auswählen</string>
+    <string name="secure_migration_select_all">Alle auswählen</string>
+    <string name="secure_migration_export">Exportieren</string>
+    <string name="secure_migration_import">Verschlüsselte Datei importieren</string>
+    <string name="secure_migration_preview">Konten als neue Einträge hinzufügen</string>
+    <string name="secure_migration_icons_skipped">%1$d Symbole konnten nicht übernommen werden.</string>
+    <string name="secure_migration_password">Umzugspasswort</string>
+    <string name="secure_migration_password_note">Das Passwort getrennt von der Datei aufbewahren. Es wird beim Import benötigt.</string>
+    <string name="secure_migration_save_file">Datei speichern</string>
+    <string name="secure_migration_open">Entsperren</string>
+    <string name="secure_migration_saved">Verschlüsselte Datei gespeichert.</string>
+    <string name="secure_migration_error_password">Falsches Passwort oder beschädigte Datei.</string>
+    <string name="secure_migration_error_memory">Zu wenig Arbeitsspeicher. Ein Gerät mit mehr Arbeitsspeicher verwenden.</string>
+    <string name="secure_migration_error_size">Die Datei überschreitet 16 MiB.</string>
+    <string name="secure_migration_error_version">Diese Dateiversion wird nicht unterstützt.</string>
+    <string name="secure_migration_error_account">Ein Konto konnte nicht übertragen werden. Auswahl prüfen.</string>
+    <string name="secure_migration_error_format">Ungültige Osmium-Umzugsdatei.</string>
+    <string name="secure_migration_error_io">Datei konnte nicht gelesen oder gespeichert werden.</string>
 </resources>

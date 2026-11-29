@@ -184,8 +184,14 @@ class AccountRepository(
      *  Returns how many rows could not be decrypted: a backup must never
      *  silently omit an account, so callers have to surface that (`mapNotNull`
      *  used to drop the failure on the floor and still report success). */
-    suspend fun exportVault(pinSalt: String = "", pinHash: String = ""): ExportResult {
-        val rows = dao.getAll()
+    suspend fun exportVault(
+        pinSalt: String = "",
+        pinHash: String = "",
+        selectedAccountIds: Set<String>? = null,
+    ): ExportResult {
+        val rows = dao.getAll().let { all ->
+            if (selectedAccountIds == null) all else all.filter { it.id in selectedAccountIds }
+        }
         val decrypted = rows
             .mapNotNull { entity -> entity.toDomain(crypto)?.let { entity.id to it } }
         val domains = decrypted.filter { !it.second.hidden }

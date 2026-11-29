@@ -807,4 +807,24 @@
     <string name="icon_letter_desc">没有图标时，用主题色的首字母代替</string>
     <string name="icon_custom_pick">从相册选择</string>
     <string name="icon_custom_failed">无法读取这张图片</string>
+    <string name="secure_migration_title">加密迁移</string>
+    <string name="secure_migration_description">导入或导出 .osmium 文件</string>
+    <string name="secure_migration_pick_accounts">选择要导出的账户</string>
+    <string name="secure_migration_select_all">全选</string>
+    <string name="secure_migration_export">导出</string>
+    <string name="secure_migration_import">导入加密文件</string>
+    <string name="secure_migration_preview">选择要新增的账户</string>
+    <string name="secure_migration_icons_skipped">有 %1$d 个图标未能随账户迁移。</string>
+    <string name="secure_migration_password">迁移口令</string>
+    <string name="secure_migration_password_note">请将口令与文件分开保管，导入时需要它。</string>
+    <string name="secure_migration_save_file">保存文件</string>
+    <string name="secure_migration_open">解锁</string>
+    <string name="secure_migration_saved">加密文件已保存。</string>
+    <string name="secure_migration_error_password">口令错误或文件已损坏。</string>
+    <string name="secure_migration_error_memory">处理此文件的内存不足，请换一台内存更大的设备。</string>
+    <string name="secure_migration_error_size">文件超过 16 MiB 上限。</string>
+    <string name="secure_migration_error_version">暂不支持此迁移文件版本。</string>
+    <string name="secure_migration_error_account">有账户无法迁移，请检查选中的账户。</string>
+    <string name="secure_migration_error_format">无效的 Osmium 迁移文件。</string>
+    <string name="secure_migration_error_io">无法读取或保存文件。</string>
 </resources>

@@ -792,4 +792,24 @@
     <string name="icon_letter_desc">Показывать первую букву в цвете темы, если значка нет</string>
     <string name="icon_custom_pick">Выбрать из галереи</string>
     <string name="icon_custom_failed">Не удалось прочитать изображение</string>
+    <string name="secure_migration_title">Зашифрованный перенос</string>
+    <string name="secure_migration_description">Импорт и экспорт файлов .osmium</string>
+    <string name="secure_migration_pick_accounts">Выберите аккаунты для экспорта</string>
+    <string name="secure_migration_select_all">Выбрать все</string>
+    <string name="secure_migration_export">Экспорт</string>
+    <string name="secure_migration_import">Импорт зашифрованного файла</string>
+    <string name="secure_migration_preview">Выберите аккаунты для добавления как новых записей</string>
+    <string name="secure_migration_icons_skipped">Не удалось перенести значки (%1$d).</string>
+    <string name="secure_migration_password">Пароль для переноса</string>
+    <string name="secure_migration_password_note">Храните пароль отдельно от файла. Он понадобится при импорте.</string>
+    <string name="secure_migration_save_file">Сохранить файл</string>
+    <string name="secure_migration_open">Разблокировать</string>
+    <string name="secure_migration_saved">Зашифрованный файл сохранён.</string>
+    <string name="secure_migration_error_password">Неверный пароль или повреждённый файл.</string>
+    <string name="secure_migration_error_memory">Недостаточно памяти. Используйте устройство с большим объёмом памяти.</string>
+    <string name="secure_migration_error_size">Размер файла превышает 16 МиБ.</string>
+    <string name="secure_migration_error_version">Эта версия файла не поддерживается.</string>
+    <string name="secure_migration_error_account">Не удалось перенести аккаунт. Проверьте выбранные аккаунты.</string>
+    <string name="secure_migration_error_format">Недопустимый файл переноса Osmium.</string>
+    <string name="secure_migration_error_io">Не удалось прочитать или сохранить файл.</string>
 </resources>

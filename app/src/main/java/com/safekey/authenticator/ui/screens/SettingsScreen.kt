@@ -418,6 +418,21 @@ fun SettingsScreen(
 
             SectionHeader(stringResource(R.string.settings_data))
 
+            if ("export" !in hiddenFeatures && "import" !in hiddenFeatures) SettingRow(
+                icon = AppIcons.ImportExport,
+                title = stringResource(R.string.secure_migration_title),
+                description = stringResource(R.string.secure_migration_description),
+                onClick = {
+                    if (!rootBlocked("feature")) {
+                        if (hasPin || onRequireBiometricStrict != null || onRequireCredentialStrict != null) {
+                            askVerify(strict = true) { vm.nav.push(Screen.MigrationFile) }
+                        } else {
+                            showNoMethodDialog = true
+                        }
+                    }
+                }
+            )
+
             if ("thirdparty" !in hiddenFeatures) SettingRow(
                 icon = AppIcons.ImportExport,
                 title = stringResource(R.string.thirdparty_import_title),

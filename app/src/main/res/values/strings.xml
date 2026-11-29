@@ -809,4 +809,24 @@
     <string name="icon_letter_desc">Use the first letter in a theme colour when no icon is set</string>
     <string name="icon_custom_pick">Choose from gallery</string>
     <string name="icon_custom_failed">Image could not be read</string>
+    <string name="secure_migration_title">Encrypted migration</string>
+    <string name="secure_migration_description">Import or export .osmium files</string>
+    <string name="secure_migration_pick_accounts">Select accounts to export</string>
+    <string name="secure_migration_select_all">Select all</string>
+    <string name="secure_migration_export">Export</string>
+    <string name="secure_migration_import">Import encrypted file</string>
+    <string name="secure_migration_preview">Select accounts to add as new entries</string>
+    <string name="secure_migration_icons_skipped">%1$d icons could not be included.</string>
+    <string name="secure_migration_password">Migration password</string>
+    <string name="secure_migration_password_note">Save this password separately from the file. You will need it to import.</string>
+    <string name="secure_migration_save_file">Save file</string>
+    <string name="secure_migration_open">Unlock</string>
+    <string name="secure_migration_saved">Encrypted file saved.</string>
+    <string name="secure_migration_error_password">Incorrect password or damaged file.</string>
+    <string name="secure_migration_error_memory">Insufficient memory for this file. Try a device with more memory.</string>
+    <string name="secure_migration_error_size">The file exceeds the 16 MiB limit.</string>
+    <string name="secure_migration_error_version">This migration file version is unsupported.</string>
+    <string name="secure_migration_error_account">An account could not be transferred. Check the selected accounts.</string>
+    <string name="secure_migration_error_format">Invalid Osmium migration file.</string>
+    <string name="secure_migration_error_io">Could not read or save the file.</string>
 </resources>

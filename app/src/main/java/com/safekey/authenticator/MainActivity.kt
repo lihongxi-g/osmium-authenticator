@@ -112,6 +112,7 @@ import com.safekey.authenticator.ui.screens.DetailScreen
 import com.safekey.authenticator.ui.screens.ExportScreen
 import com.safekey.authenticator.ui.screens.SecurityLevelScreen
 import com.safekey.authenticator.ui.screens.ExportToOthersScreen
+import com.safekey.authenticator.ui.screens.MigrationFileScreen
 import com.safekey.authenticator.ui.screens.FileImportScreen
 import com.safekey.authenticator.ui.screens.FontSizeSettingsScreen
 import com.safekey.authenticator.ui.screens.GoogleImportScreen
@@ -1604,6 +1605,8 @@ private fun IntegrityNoticeDialog(
                 onDone = { vm.nav.pop() },
                 onBack = { vm.nav.pop() }
             )
+
+            is Screen.MigrationFile -> MigrationFileScreen(vm = vm, onBack = { vm.nav.pop() })
 
             is Screen.Import -> ImportScreen(
                 vm = vm,
