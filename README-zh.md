@@ -12,6 +12,7 @@ Osmium 是一款隐私优先的 Android TOTP/HOTP 验证器。本项目基于 GN
 - **Google 验证器迁移**——扫描 Google Authenticator 的「转移账户」二维码，批量导入受支持的账户
 - **从其他验证器导入**——通过「设置 → 数据」迁移：Google Authenticator 转移二维码，或 Aegis、2FAS、Raivo OTP、andOTP、FreeOTP/FreeOTP+、Stratum/Authenticator Pro、Proton Authenticator、Bitwarden（JSON 或 CSV）的明文导出文件，也支持任意 otpauth 链接清单（Ente Auth、Google Auth URI 导出）与带 otpauth 链接的 CSV（KeePassXC、1Password、Dashlane）；自动识别格式，逐条预览勾选后再合并导入；不支持的条目会列出原因，不会被静默丢弃
 - **导出到其它验证器**——迁移出口，两种形式：**直接以二维码形式导出到 Google Authenticator**（`otpauth-migration`，每张码 10 个账户，超出可分页，格式无法承载的条目会提前列出），或导出为文件——otpauth 链接清单（.txt）、Aegis 明文保险库（.json）、KeePassXC CSV（.csv）。文件本身即明文，页面会明确提示，且必须先通过身份验证才会生成
+- **加密迁移（预览版）**——把选中的账户导出为带口令的 `.osmium` 文件，在另一台 Osmium 上导入；该格式[已公开规范](docs/osmium-migration-format.md)，附离线参考解码器和固定测试样本
 - **外观集中在一页**——设置 → 外观 现在汇总主题、字体、字体大小、震动、排序、标签与语言，每项点进去是自己的页面，主设置列表因此不再冗长
 - **界面字体**——可选系统默认或 **Literata**，用它自己的字体渲染预览；另有**字重滑轴**，每一档都对应一个真实的内置字体文件（Literata 400–900），调到哪一档就一定粗到哪一档。验证码刻意保持等宽。内置字体不含汉字：中文界面一律使用系统字体，字体页会直接说明这一点（并提供跳转语言设置的入口），而不是给你一堆调了也没用的选项
 - **字体大小**——主开关 + 80–200% 滑轴，叠加在系统字体缩放之上，拖动即可实时预览，并设上限以保证 PIN 键盘与账户卡片不被撑破
