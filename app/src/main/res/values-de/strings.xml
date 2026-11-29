@@ -622,7 +622,7 @@
     <string name="donation_save_failed">Bild konnte nicht gespeichert werden</string>
     <string name="donation_thanks">Danke - jeder Beitrag hilft wirklich.</string>
     <string name="export_other_title">In eine andere Authenticator-App exportieren</string>
-    <string name="export_other_desc">Konten in einem Klartextformat speichern, das andere Apps importieren</string>
+    <string name="export_other_desc">Konten als verschlüsselte Datei, Klartextdatei oder QR-Codes exportieren</string>
     <string name="export_other_intro">Format wählen. Osmium schreibt eine Klartextdatei — wer sie lesen kann, liest alle Schlüssel darin; löschen Sie sie nach dem Import.</string>
     <string name="export_other_warning">Achtung: Die Datei ist nicht verschlüsselt und enthält alle Schlüssel.</string>
     <string name="export_other_fmt_links">otpauth-Links (.txt)</string>
@@ -812,4 +812,9 @@
     <string name="secure_migration_error_account">Ein Konto konnte nicht übertragen werden. Auswahl prüfen.</string>
     <string name="secure_migration_error_format">Ungültige Osmium-Umzugsdatei.</string>
     <string name="secure_migration_error_io">Datei konnte nicht gelesen oder gespeichert werden.</string>
+    <string name="secure_migration_empty">Keine Konten zum Exportieren</string>
+    <string name="secure_migration_clear_selection">Auswahl aufheben</string>
+    <string name="secure_migration_selected">Ausgewählt: %1$d</string>
+    <string name="secure_migration_copy_password">Passwort kopieren</string>
+    <string name="secure_migration_copied">Kopiert</string>
 </resources>

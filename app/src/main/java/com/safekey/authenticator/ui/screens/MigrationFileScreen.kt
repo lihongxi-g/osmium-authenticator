@@ -6,6 +6,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,6 +23,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -45,7 +56,10 @@ import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.SafeKeyApp
 import com.safekey.authenticator.icons.IconRenderer
-import com.safekey.authenticator.model.VaultAccount
+import com.safekey.authenticator.model.Account
+import com.safekey.authenticator.security.ClipboardHelper
+import com.safekey.authenticator.ui.components.AccountIcon
+import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.security.MigrationFile
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import kotlinx.coroutines.CancellationException
@@ -63,6 +77,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val accounts by vm.accounts.collectAsState()
     val visible = remember(accounts) { accounts.filterNot { it.hidden } }
+    val visibleIds = remember(visible) { visible.map { it.id }.toSet() }
     var selected by remember { mutableStateOf(emptySet<String>()) }
     var importSelected by remember { mutableStateOf(emptySet<Int>()) }
     var preview by remember { mutableStateOf<MigrationFile.Result?>(null) }
@@ -73,6 +88,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
     var skippedExportIcons by remember { mutableStateOf(0) }
     var busy by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
+    var noticeIsError by remember { mutableStateOf(false) }
     val secureDialog = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)
 
     fun errorMessage(e: Exception): String = context.getString(when ((e as? MigrationFile.Failure)?.reason) {
@@ -98,12 +114,14 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                         ?: throw IllegalStateException()
                 }
+                noticeIsError = false
                 notice = if (skippedExportIcons == 0) context.getString(R.string.secure_migration_saved)
                 else context.getString(R.string.secure_migration_icons_skipped, skippedExportIcons)
                 vm.showToast(context.getString(R.string.secure_migration_saved))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                noticeIsError = true
                 notice = errorMessage(e)
             } finally {
                 bytes.fill(0)
@@ -126,6 +144,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                noticeIsError = true
                 notice = errorMessage(e)
             } finally {
                 busy = false
@@ -134,7 +153,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
     }
 
     fun startExport(password: String) {
-        val ids = selected
+        val ids = selected.intersect(visibleIds)
         exportPassword = null
         notice = null
         busy = true
@@ -175,6 +194,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
                 pendingOutput?.fill(0)
                 pendingOutput = null
                 vm.setTransferPickerActive(false)
+                noticeIsError = true
                 notice = errorMessage(e)
                 busy = false
             } finally {
@@ -213,6 +233,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                noticeIsError = true
                 notice = errorMessage(e)
                 if ((e as? MigrationFile.Failure)?.reason != MigrationFile.Error.AUTHENTICATION) {
                     bytes.fill(0)
@@ -225,75 +246,122 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
         }
     }
 
+    val current = preview
+    val selectionCount = if (current == null) selected.count { it in visibleIds } else importSelected.size
     Scaffold(topBar = { SimpleTopBar(stringResource(R.string.secure_migration_title), onBack = onBack) }) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            notice?.let { message -> item { Text(message, style = MaterialTheme.typography.bodyMedium) } }
-            if (busy) item { Text(stringResource(R.string.loading), style = MaterialTheme.typography.bodyMedium) }
-            val current = preview
-            if (current == null) {
-                item {
-                    Button(enabled = !busy, onClick = {
-                        notice = null
-                        vm.setTransferPickerActive(true)
-                        try { loadFile.launch(arrayOf("*/*")) }
-                        catch (e: Exception) {
-                            vm.setTransferPickerActive(false)
-                            notice = errorMessage(e)
+        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            ) {
+                item(key = "heading") {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            stringResource(if (current == null) R.string.secure_migration_pick_accounts else R.string.secure_migration_preview),
+                            style = MaterialTheme.typography.titleLarge,
+                        )
+                        if (current == null && visible.isEmpty()) {
+                            Text(stringResource(R.string.secure_migration_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                    }) { Text(stringResource(R.string.secure_migration_import)) }
-                }
-                item {
-                    Text(stringResource(R.string.secure_migration_pick_accounts), style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(enabled = !busy && visible.isNotEmpty(), onClick = { selected = visible.map { it.id }.toSet() }) {
-                            Text(stringResource(R.string.secure_migration_select_all))
-                        }
-                        Button(enabled = !busy && selected.isNotEmpty(), onClick = { exportPassword = MigrationFile.newPassword() }) {
-                            Text(stringResource(R.string.secure_migration_export))
+                        if (current != null && current.skippedIcons > 0) {
+                            Text(stringResource(R.string.secure_migration_icons_skipped, current.skippedIcons), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-                items(visible, key = { it.id }) { account ->
-                    MigrationChoice(account.issuer, account.label, account.id in selected, !busy) { checked ->
-                        selected = if (checked) selected + account.id else selected - account.id
-                    }
-                }
-            } else {
-                item {
-                    Text(stringResource(R.string.secure_migration_preview), style = MaterialTheme.typography.titleMedium)
-                    if (current.skippedIcons > 0) Text(stringResource(R.string.secure_migration_icons_skipped, current.skippedIcons))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(enabled = !busy, onClick = { preview = null; importSelected = emptySet(); notice = null }) {
-                            Text(stringResource(R.string.cancel))
+                if (current == null) {
+                    if (visible.isNotEmpty()) item(key = "selectAll") {
+                        val all = selectionCount == visible.size
+                        TextButton(enabled = !busy, onClick = { selected = if (all) emptySet() else visibleIds }) {
+                            Text(stringResource(if (all) R.string.secure_migration_clear_selection else R.string.select_all))
                         }
-                        Button(enabled = !busy && importSelected.isNotEmpty(), onClick = {
-                            val chosen = current.accounts.filterIndexed { index, _ -> index in importSelected }
-                            busy = true
-                            notice = null
-                            scope.launch {
-                                try {
-                                    withContext(Dispatchers.IO) { repository.applyImport(chosen, emptyList()) }
-                                    preview = null
-                                    importSelected = emptySet()
-                                    vm.showToast(context.getString(R.string.import_done, chosen.size))
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    notice = errorMessage(e)
-                                } finally {
-                                    busy = false
-                                }
-                            }
-                        }) { Text(stringResource(R.string.fileimport_import_button)) }
+                        HorizontalDivider()
+                    }
+                    items(visible, key = { "account-" + it.id }) { account ->
+                        MigrationChoice(account, account.id in selected, !busy) { checked ->
+                            selected = if (checked) selected + account.id else selected - account.id
+                        }
+                        HorizontalDivider()
+                    }
+                } else {
+                    items(current.accounts.size, key = { "incoming-$it" }) { index ->
+                        val entry = current.accounts[index]
+                        val account = remember(entry, index) {
+                            Account(
+                                id = "incoming-$index", issuer = entry.issuer, label = entry.label,
+                                secret = "", algorithm = entry.algorithm, digits = entry.digits,
+                                period = entry.period, sortOrder = 0, createdAt = 0, updatedAt = 0,
+                                icon = entry.icon.takeIf { it.isNotEmpty() }?.let { Base64.getDecoder().decode(it) },
+                                iconMime = entry.iconMime,
+                            )
+                        }
+                        MigrationChoice(account, index in importSelected, !busy) { checked ->
+                            importSelected = if (checked) importSelected + index else importSelected - index
+                        }
+                        HorizontalDivider()
                     }
                 }
-                items(current.accounts.size) { index ->
-                    val account = current.accounts[index]
-                    MigrationChoice(account.issuer, account.label, index in importSelected, !busy) { checked ->
-                        importSelected = if (checked) importSelected + index else importSelected - index
+            }
+            HorizontalDivider()
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        notice?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = if (noticeIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(stringResource(R.string.secure_migration_selected, selectionCount), style = MaterialTheme.typography.labelLarge)
+                        if (current == null) {
+                            Button(
+                                enabled = !busy && selectionCount > 0,
+                                onClick = { exportPassword = MigrationFile.newPassword() },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.secure_migration_export)) }
+                            OutlinedButton(
+                                enabled = !busy,
+                                onClick = {
+                                    notice = null
+                                    vm.setTransferPickerActive(true)
+                                    try {
+                                        loadFile.launch(arrayOf("*/*"))
+                                    } catch (e: Exception) {
+                                        vm.setTransferPickerActive(false)
+                                        noticeIsError = true
+                                        notice = errorMessage(e)
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.secure_migration_import)) }
+                        } else {
+                            Button(
+                                enabled = !busy && importSelected.isNotEmpty(),
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = {
+                                    val chosen = current.accounts.filterIndexed { index, _ -> index in importSelected }
+                                    busy = true
+                                    notice = null
+                                    scope.launch {
+                                        try {
+                                            withContext(Dispatchers.IO) { repository.applyImport(chosen, emptyList()) }
+                                            preview = null
+                                            importSelected = emptySet()
+                                            vm.showToast(context.getString(R.string.import_done, chosen.size))
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (e: Exception) {
+                                            noticeIsError = true
+                                            notice = errorMessage(e)
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                            ) { Text(stringResource(R.string.fileimport_import_button)) }
+                            TextButton(enabled = !busy, onClick = {
+                                preview = null
+                                importSelected = emptySet()
+                                notice = null
+                            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
+                        }
                     }
                 }
             }
@@ -301,17 +369,34 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
     }
 
     exportPassword?.let { password ->
+        var copied by remember(password) { mutableStateOf(false) }
         AlertDialog(
             properties = secureDialog,
             onDismissRequest = { exportPassword = null },
+            icon = { Icon(AppIcons.VpnKey, contentDescription = null) },
             title = { Text(stringResource(R.string.secure_migration_password)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(stringResource(R.string.secure_migration_password_note))
-                    Text(password, style = MaterialTheme.typography.titleMedium)
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(password, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace))
+                            OutlinedButton(
+                                onClick = {
+                                    copied = ClipboardHelper.copySensitive(context, password)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(AppIcons.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Text(stringResource(if (copied) R.string.secure_migration_copied else R.string.secure_migration_copy_password))
+                                }
+                            }
+                        }
+                    }
                 }
             },
-            confirmButton = { TextButton(onClick = { startExport(password) }) { Text(stringResource(R.string.secure_migration_save_file)) } },
+            confirmButton = { Button(onClick = { startExport(password) }) { Text(stringResource(R.string.secure_migration_save_file)) } },
             dismissButton = { TextButton(onClick = { exportPassword = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -352,18 +437,23 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
 }
 
 @Composable
-private fun MigrationChoice(issuer: String, label: String, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
+private fun MigrationChoice(account: Account, checked: Boolean, enabled: Boolean, change: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = change)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-        Column {
-            Text(issuer.ifBlank { label }, style = MaterialTheme.typography.bodyLarge)
-            if (issuer.isNotBlank() && label.isNotBlank()) Text(label, style = MaterialTheme.typography.bodySmall)
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            AccountIcon(account, fallbackLetter = true)
         }
+        Column(Modifier.weight(1f)) {
+            Text(account.issuer.ifBlank { account.label }, style = MaterialTheme.typography.bodyLarge)
+            if (account.issuer.isNotBlank() && account.label.isNotBlank()) {
+                Text(account.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

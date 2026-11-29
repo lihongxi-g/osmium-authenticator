@@ -594,6 +594,74 @@ class MainActivity : FragmentActivity() {
         )
     }
 
+    @Composable
+    private fun ExportToOthersRoute() {
+        val settings by vm.settings.collectAsState()
+        var showMethods by remember { mutableStateOf(false) }
+        var pinMode by remember { mutableStateOf(false) }
+        var pinError by remember { mutableStateOf<String?>(null) }
+        fun verified() {
+            if (vm.nav.current == Screen.ExportToOthers && !vm.rootRestricted.value) {
+                vm.nav.push(Screen.MigrationFile)
+            }
+        }
+        ExportToOthersScreen(
+            vm = vm,
+            onEncryptedMigration = if ("import" !in settings.devHiddenFeatures) {
+                { showMethods = true }
+            } else null,
+            onDone = { vm.nav.pop() },
+            onBack = { vm.nav.pop() },
+        )
+        if (showMethods) {
+            val biometric = canAuthenticateBiometric()
+            val credential = isDeviceSecure()
+            val pin = vm.hasLocalPin()
+            if (biometric || credential || pin) {
+                NotificationEntryAuthDialog(
+                    canBiometric = biometric,
+                    canCredential = credential,
+                    hasPin = pin,
+                    onBiometric = {
+                        showMethods = false
+                        launchBiometric(::verified, {}, { vm.showToast(it) })
+                    },
+                    onCredential = {
+                        showMethods = false
+                        launchCredential(::verified, {}, { vm.showToast(it) })
+                    },
+                    onPin = { showMethods = false; pinMode = true; pinError = null },
+                    onCancel = { showMethods = false },
+                )
+            } else {
+                AlertDialog(
+                    onDismissRequest = { showMethods = false },
+                    title = { Text(stringResource(R.string.verify_no_method_title)) },
+                    text = { Text(stringResource(R.string.verify_no_method_message)) },
+                    confirmButton = { TextButton(onClick = { showMethods = false }) { Text(stringResource(R.string.close)) } },
+                )
+            }
+        }
+        if (pinMode) {
+            PinVerifyScreen(
+                title = stringResource(R.string.pin_verify_title),
+                subtitle = stringResource(R.string.pin_verify_subtitle),
+                error = pinError,
+                remainingAttempts = vm.remainingAttempts(),
+                onVerify = { pin ->
+                    if (vm.onPinEntered(pin)) {
+                        pinMode = false
+                        verified()
+                    } else {
+                        pinError = getString(R.string.pin_wrong)
+                        vm.checkSelfDestructPin(pin)
+                    }
+                },
+                onCancel = { pinMode = false },
+            )
+        }
+    }
+
     // ------------------------------------------------------------ PIN gate
 
     /**
@@ -1600,11 +1668,7 @@ private fun IntegrityNoticeDialog(
                 onBack = { vm.nav.pop() }
             )
 
-            is Screen.ExportToOthers -> ExportToOthersScreen(
-                vm = vm,
-                onDone = { vm.nav.pop() },
-                onBack = { vm.nav.pop() }
-            )
+            is Screen.ExportToOthers -> ExportToOthersRoute()
 
             is Screen.MigrationFile -> MigrationFileScreen(vm = vm, onBack = { vm.nav.pop() })
 

@@ -639,7 +639,7 @@
     <string name="donation_save_failed">Could not save the image</string>
     <string name="donation_thanks">Thank you - every bit genuinely helps.</string>
     <string name="export_other_title">Export to another authenticator</string>
-    <string name="export_other_desc">Save your accounts in a plaintext format other authenticators can import</string>
+    <string name="export_other_desc">Export accounts as an encrypted file, a plaintext file, or QR codes</string>
     <string name="export_other_intro">Pick a format. Osmium writes a plain file — anyone who can read the file can read every secret in it, so delete it as soon as the other app has imported it.</string>
     <string name="export_other_warning">Warning: this file is not encrypted and contains every secret.</string>
     <string name="export_other_fmt_links">otpauth links (.txt)</string>
@@ -829,4 +829,9 @@
     <string name="secure_migration_error_account">An account could not be transferred. Check the selected accounts.</string>
     <string name="secure_migration_error_format">Invalid Osmium migration file.</string>
     <string name="secure_migration_error_io">Could not read or save the file.</string>
+    <string name="secure_migration_empty">No accounts to export</string>
+    <string name="secure_migration_clear_selection">Clear selection</string>
+    <string name="secure_migration_selected">Selected: %1$d</string>
+    <string name="secure_migration_copy_password">Copy password</string>
+    <string name="secure_migration_copied">Copied</string>
 </resources>

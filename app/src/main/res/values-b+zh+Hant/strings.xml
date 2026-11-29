@@ -635,7 +635,7 @@
     <string name="donation_save_failed">儲存失敗</string>
     <string name="donation_thanks">謝謝——每一份支持都真的有用。</string>
     <string name="export_other_title">匯出到其它驗證器</string>
-    <string name="export_other_desc">以其它驗證器能匯入的明文格式儲存帳戶</string>
+    <string name="export_other_desc">將帳戶匯出為加密檔案、明文檔案或 QR Code</string>
     <string name="export_other_intro">選擇一種格式。Osmium 寫出的是明文檔案——誰能讀到這個檔案，誰就能讀到裡面全部金鑰，匯入完成後請立刻刪除。</string>
     <string name="export_other_warning">注意：該檔案不加密，包含全部金鑰。</string>
     <string name="export_other_fmt_links">otpauth 連結（.txt）</string>
@@ -825,4 +825,9 @@
     <string name="secure_migration_error_account">有帳戶無法移轉，請檢查選取的帳戶。</string>
     <string name="secure_migration_error_format">無效的 Osmium 移轉檔案。</string>
     <string name="secure_migration_error_io">無法讀取或儲存檔案。</string>
+    <string name="secure_migration_empty">沒有可匯出的帳戶</string>
+    <string name="secure_migration_clear_selection">取消全選</string>
+    <string name="secure_migration_selected">已選取 %1$d 項</string>
+    <string name="secure_migration_copy_password">複製密碼</string>
+    <string name="secure_migration_copied">已複製</string>
 </resources>

@@ -622,7 +622,7 @@
     <string name="donation_save_failed">छवि सहेजी नहीं जा सकी</string>
     <string name="donation_thanks">धन्यवाद — हर सहयोग सचमुच मदद करता है।</string>
     <string name="export_other_title">किसी अन्य ऑथेंटिकेटर में निर्यात करें</string>
-    <string name="export_other_desc">अपने खातों को ऐसे सादे टेक्स्ट में सहेजें जिसे अन्य ऐप आयात कर सकें</string>
+    <string name="export_other_desc">खातों को एन्क्रिप्ट की गई फ़ाइल, सादे टेक्स्ट की फ़ाइल या QR कोड के रूप में निर्यात करें</string>
     <string name="export_other_intro">एक फ़ॉर्मैट चुनें। Osmium सादा फ़ाइल लिखता है — जो उसे पढ़ सकता है वह हर गुप्त कुंजी पढ़ सकता है, इसलिए आयात के बाद उसे तुरंत हटा दें।</string>
     <string name="export_other_warning">चेतावनी: यह फ़ाइल एन्क्रिप्टेड नहीं है और इसमें हर गुप्त कुंजी है।</string>
     <string name="export_other_fmt_links">otpauth लिंक (.txt)</string>
@@ -812,4 +812,9 @@
     <string name="secure_migration_error_account">एक खाता ट्रांसफ़र नहीं हो सका। चुने गए खाते जाँचें।</string>
     <string name="secure_migration_error_format">अमान्य Osmium माइग्रेशन फ़ाइल।</string>
     <string name="secure_migration_error_io">फ़ाइल पढ़ी या सहेजी नहीं जा सकी।</string>
+    <string name="secure_migration_empty">निर्यात के लिए कोई खाता नहीं है</string>
+    <string name="secure_migration_clear_selection">चयन हटाएँ</string>
+    <string name="secure_migration_selected">चुने गए: %1$d</string>
+    <string name="secure_migration_copy_password">पासवर्ड कॉपी करें</string>
+    <string name="secure_migration_copied">कॉपी हो गया</string>
 </resources>

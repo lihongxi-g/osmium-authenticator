@@ -43,6 +43,7 @@ import com.safekey.authenticator.SafeKeyApp
 import com.safekey.authenticator.totp.exporter.ExportFormat
 import com.safekey.authenticator.totp.exporter.Exporters
 import com.safekey.authenticator.ui.components.DialogBodyText
+import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.components.sendFeedbackWithLog
@@ -65,8 +66,8 @@ import com.safekey.authenticator.ui.components.renderQrBitmap
 /**
  * "Export to another authenticator" — the deliberate exit door.
  *
- * Deliberately NOT behind developer mode and NOT encrypted: a migration target
- * needs plaintext it can read. The three friction points that ARE here:
+ * The encrypted migration entry opens its own authenticated flow. The
+ * plaintext formats are available outside developer mode with these checks:
  *  1. the identity check on the settings row that leads here,
  *  2. an explicit plaintext warning with the file's consequences spelled out,
  *  3. the two farewell dialogs — a last honest pitch before the file is
@@ -79,14 +80,14 @@ import com.safekey.authenticator.ui.components.renderQrBitmap
 @Composable
 fun ExportToOthersScreen(
     vm: MainViewModel,
+    onEncryptedMigration: (() -> Unit)?,
     onDone: () -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    /** The farewell pitch is shown once, on arrival. */
-    var showFarewell by remember { mutableStateOf(true) }
+    var pendingPlaintextExport by remember { mutableStateOf<(() -> Unit)?>(null) }
     /** Set when the user chose "I am leaving" — unlocks the export controls. */
     var leaving by remember { mutableStateOf(false) }
     var format by remember { mutableStateOf(ExportFormat.OTP_LINKS) }
@@ -98,6 +99,10 @@ fun ExportToOthersScreen(
     /** Non-null while the Google Authenticator QR dialog is open. */
     var googleTransfer by remember { mutableStateOf<GoogleMigrationEncoder.Result?>(null) }
     var preparingGoogle by remember { mutableStateOf(false) }
+
+    fun confirmPlaintextExport(action: () -> Unit) {
+        if (leaving) action() else pendingPlaintextExport = action
+    }
 
     fun write(uri: Uri?) {
         vm.setTransferPickerActive(false)
@@ -221,6 +226,14 @@ fun ExportToOthersScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            if (onEncryptedMigration != null) {
+                SettingRow(
+                    icon = AppIcons.Security,
+                    title = stringResource(R.string.secure_migration_title),
+                    description = stringResource(R.string.secure_migration_description),
+                    onClick = onEncryptedMigration,
+                )
+            }
             Text(
                 text = stringResource(R.string.export_other_intro),
                 style = MaterialTheme.typography.bodyMedium,
@@ -241,8 +254,8 @@ fun ExportToOthersScreen(
             }
 
             GoogleTransferCard(
-                enabled = !preparingGoogle && leaving,
-                onClick = { startGoogleTransfer() }
+                enabled = !preparingGoogle && !working,
+                onClick = { confirmPlaintextExport { startGoogleTransfer() } }
             )
 
             error?.let {
@@ -250,8 +263,8 @@ fun ExportToOthersScreen(
             }
 
             Button(
-                onClick = { startExport() },
-                enabled = !working && leaving,
+                onClick = { confirmPlaintextExport { startExport() } },
+                enabled = !working && !preparingGoogle,
                 modifier = Modifier.fillMaxWidth()
             ) { Text(stringResource(R.string.export_other_button)) }
             Spacer(Modifier.height(8.dp))
@@ -262,7 +275,7 @@ fun ExportToOthersScreen(
         GoogleTransferDialog(result = result, onClose = { googleTransfer = null })
     }
 
-    if (showFarewell) {
+    if (pendingPlaintextExport != null) {
         AlertDialog(
             onDismissRequest = {},
             title = null,
@@ -290,14 +303,15 @@ fun ExportToOthersScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    showFarewell = false
+                    val action = pendingPlaintextExport
+                    pendingPlaintextExport = null
                     leaving = true
+                    action?.invoke()
                 }) { Text(stringResource(R.string.farewell_leave)) }
             },
             dismissButton = {
                 TextButton(onClick = {
-                    showFarewell = false
-                    onBack()
+                    pendingPlaintextExport = null
                 }) { Text(stringResource(R.string.farewell_keep)) }
             }
         )

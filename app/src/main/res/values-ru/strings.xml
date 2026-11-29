@@ -622,7 +622,7 @@
     <string name="donation_save_failed">Не удалось сохранить изображение</string>
     <string name="donation_thanks">Спасибо — любая поддержка действительно помогает.</string>
     <string name="export_other_title">Экспорт в другой аутентификатор</string>
-    <string name="export_other_desc">Сохранить аккаунты в открытом формате для импорта в другие приложения</string>
+    <string name="export_other_desc">Экспорт аккаунтов в зашифрованный файл, открытый файл или QR-коды</string>
     <string name="export_other_intro">Выберите формат. Osmium пишет открытый файл: тот, кто его прочтёт, получит все секреты, поэтому удалите файл сразу после импорта.</string>
     <string name="export_other_warning">Внимание: файл не зашифрован и содержит все секреты.</string>
     <string name="export_other_fmt_links">ссылки otpauth (.txt)</string>
@@ -812,4 +812,9 @@
     <string name="secure_migration_error_account">Не удалось перенести аккаунт. Проверьте выбранные аккаунты.</string>
     <string name="secure_migration_error_format">Недопустимый файл переноса Osmium.</string>
     <string name="secure_migration_error_io">Не удалось прочитать или сохранить файл.</string>
+    <string name="secure_migration_empty">Нет аккаунтов для экспорта</string>
+    <string name="secure_migration_clear_selection">Снять выделение</string>
+    <string name="secure_migration_selected">Выбрано: %1$d</string>
+    <string name="secure_migration_copy_password">Копировать пароль</string>
+    <string name="secure_migration_copied">Скопировано</string>
 </resources>

@@ -637,7 +637,7 @@
     <string name="donation_save_failed">保存失败</string>
     <string name="donation_thanks">谢谢——每一份支持都真的有用。</string>
     <string name="export_other_title">导出到其它验证器</string>
-    <string name="export_other_desc">以其它验证器能导入的明文格式保存账户</string>
+    <string name="export_other_desc">将账户导出为加密文件、明文文件或二维码</string>
     <string name="export_other_intro">选择一种格式。Osmium 写出的是明文文件——谁能读到这个文件，谁就能读到里面全部密钥，导入完成后请立刻删除。</string>
     <string name="export_other_warning">注意：该文件不加密，包含全部密钥。</string>
     <string name="export_other_fmt_links">otpauth 链接（.txt）</string>
@@ -827,4 +827,9 @@
     <string name="secure_migration_error_account">有账户无法迁移，请检查选中的账户。</string>
     <string name="secure_migration_error_format">无效的 Osmium 迁移文件。</string>
     <string name="secure_migration_error_io">无法读取或保存文件。</string>
+    <string name="secure_migration_empty">没有可导出的账户</string>
+    <string name="secure_migration_clear_selection">取消全选</string>
+    <string name="secure_migration_selected">已选 %1$d 项</string>
+    <string name="secure_migration_copy_password">复制口令</string>
+    <string name="secure_migration_copied">已复制</string>
 </resources>

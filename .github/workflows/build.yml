@@ -40,6 +40,7 @@ jobs:
         run: |
           chmod +x gradlew
           python3 scripts/test_android17_migration.py -v
+          python3 scripts/test_migration_entry.py -v
           python3 scripts/test_accounts_edge_to_edge.py -v
           python3 scripts/test_localized_card_layout.py -v
           python3 scripts/test_startup_lock_gate.py -v

@@ -622,7 +622,7 @@
     <string name="donation_save_failed">Impossible d\'enregistrer l\'image</string>
     <string name="donation_thanks">Merci - chaque contribution compte vraiment.</string>
     <string name="export_other_title">Exporter vers une autre application d authentification</string>
-    <string name="export_other_desc">Enregistrer les comptes dans un format en clair importable ailleurs</string>
+    <string name="export_other_desc">Exporter les comptes dans un fichier chiffré, un fichier en clair ou des codes QR</string>
     <string name="export_other_intro">Choisissez un format. Osmium écrit un fichier en clair : quiconque peut le lire obtient toutes les clés, supprimez-le après import.</string>
     <string name="export_other_warning">Attention : ce fichier n est pas chiffré et contient toutes les clés.</string>
     <string name="export_other_fmt_links">liens otpauth (.txt)</string>
@@ -812,4 +812,9 @@
     <string name="secure_migration_error_account">Un compte n’a pas pu être transféré. Vérifiez la sélection.</string>
     <string name="secure_migration_error_format">Fichier de migration Osmium non valide.</string>
     <string name="secure_migration_error_io">Impossible de lire ou d’enregistrer le fichier.</string>
+    <string name="secure_migration_empty">Aucun compte à exporter</string>
+    <string name="secure_migration_clear_selection">Effacer la sélection</string>
+    <string name="secure_migration_selected">Sélection : %1$d</string>
+    <string name="secure_migration_copy_password">Copier le mot de passe</string>
+    <string name="secure_migration_copied">Copié</string>
 </resources>
