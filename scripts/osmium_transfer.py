@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Offline decoder for the experimental Osmium migration format."""
+"""Offline decoder for the experimental Osmium encrypted export format."""
 
 import argparse
 import getpass
@@ -39,7 +39,7 @@ def main() -> None:
             data = f.read(MAX_FILE_BYTES + 1)
         if len(data) > MAX_FILE_BYTES:
             raise ValueError('Invalid file length')
-        result = decrypt(data, getpass.getpass('Migration password: '))
+        result = decrypt(data, getpass.getpass('Export password: '))
     except (OSError, InvalidTag, ValueError, RecursionError):
         parser.exit(1, 'Unable to authenticate or decode the migration file.\n')
     if args.show_plaintext:

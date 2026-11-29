@@ -1,6 +1,6 @@
-# Osmium encrypted migration format v1 (preview)
+# Osmium encrypted export format v1 (preview)
 
-A `.osmium` file transfers OTP account entries. Its wire version is independent of the Android app version.
+A `.osmium` file carries OTP account entries exported from Osmium. Its wire version is independent of the Android app version. Osmium only writes this format; it does not read it back (restoring into Osmium uses its own encrypted backup). The intended readers are other authenticator projects.
 
 ## File layout
 
@@ -25,9 +25,9 @@ The plaintext is a UTF-8 JSON object with an `accounts` array of 1–5,000 entri
 - `digits` is an integer from 4 to 8. Steam uses 5 characters and the Steam Guard alphabet.
 - `period` is an integer from 1 to 86,400 seconds for `totp` and `steam`.
 - `counter` is a canonical decimal string from `0` to `9223372036854775807` for `hotp`.
-- Optional `icon` is a PNG encoded in standard Base64, with each edge at most 256 pixels and at most 512 KiB of decoded bytes. An importer may skip `icon`. Osmium reports invalid icons and uses its default icon for those accounts.
+- Optional `icon` is a PNG encoded in standard Base64, with each edge at most 256 pixels and at most 512 KiB of decoded bytes. An importer may skip `icon`; the account stays valid without it.
 
-For the parameter that does not apply to a given entry, omission and JSON `null` are equivalent. Importers can ignore unrecognized extension keys. Osmium expects known OTP parameters to permit faithful reproduction of the code and previews the authenticated entries before adding them.
+For the parameter that does not apply to a given entry, omission and JSON `null` are equivalent. Importers can ignore unrecognized extension keys. Importers should reproduce the known OTP parameters faithfully and preview the authenticated entries before adding them.
 
 The project’s [offline reference decoder](../scripts/osmium_transfer.py) requires Python with `cryptography` 44 or newer and an OpenSSL build that supports Argon2id. It reports only the authenticated entry count by default. The `--show-plaintext` option writes sensitive payload data to stdout.
 

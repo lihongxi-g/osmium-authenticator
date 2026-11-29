@@ -2,7 +2,7 @@
 
 Osmium 是一款隐私优先的 Android TOTP/HOTP 验证器。本项目基于 GNU GPL v3 或更高版本发布。验证码在设备本地计算；账户数据使用 Android Keystore 中的不可导出密钥加密后才落盘。应用无需注册账号、不收集遥测。
 
-> **公开格式**：加密迁移文件（`.osmium`，v1）已写成公开规范，任何项目都可以自行实现读写——[格式规范](docs/osmium-migration-format.md) · [离线解码器](scripts/osmium_transfer.py) · [测试样本](app/src/test/resources/migration-v1.osmium)（口令 `测试迁移🔐`）。
+> **公开格式**：加密导出文件（`.osmium`，v1）已写成公开规范，任何项目都可以自行实现读取——[格式规范](docs/osmium-migration-format.md) · [离线解码器](scripts/osmium_transfer.py) · [测试样本](app/src/test/resources/migration-v1.osmium)（口令 `测试迁移🔐`）。
 
 应用在你打开「设置 → 关于 → 用户协议 / 隐私政策」时才从官网 osmium.im 获取最新版本（不发送任何用户数据）；除此之外，网络功能均为可选：用户配置的 WebDAV 备份、GitHub 更新检查（正式版与预览版各一个开关；在每个版本首次打开的欢迎页上询问一次，那里正式版开关预先勾选、预览版不勾选，之后随时可在设置中更改），以及用户主动发起的两台设备局域网快捷传输。点击 GitHub、验证实验室等外部链接时，流量由系统浏览器或其他应用处理。
 
@@ -12,7 +12,7 @@ Osmium 是一款隐私优先的 Android TOTP/HOTP 验证器。本项目基于 GN
 - **Google 验证器迁移**——扫描 Google Authenticator 的「转移账户」二维码，批量导入受支持的账户
 - **从其他验证器导入**——通过「设置 → 数据」迁移：Google Authenticator 转移二维码，或 Aegis、2FAS、Raivo OTP、andOTP、FreeOTP/FreeOTP+、Stratum/Authenticator Pro、Proton Authenticator、Bitwarden（JSON 或 CSV）的明文导出文件，也支持任意 otpauth 链接清单（Ente Auth、Google Auth URI 导出）与带 otpauth 链接的 CSV（KeePassXC、1Password、Dashlane）；自动识别格式，逐条预览勾选后再合并导入；不支持的条目会列出原因，不会被静默丢弃
 - **导出到其它验证器**——迁移出口，两种形式：**直接以二维码形式导出到 Google Authenticator**（`otpauth-migration`，每张码 10 个账户，超出可分页，格式无法承载的条目会提前列出），或导出为文件——otpauth 链接清单（.txt）、Aegis 明文保险库（.json）、KeePassXC CSV（.csv）。文件本身即明文，页面会明确提示，且必须先通过身份验证才会生成
-- **加密迁移（预览版）**——把选中的账户导出为带口令的 `.osmium` 文件，在另一台 Osmium 上导入；该格式[已公开规范](docs/osmium-migration-format.md)，附离线参考解码器和固定测试样本
+- **加密导出（预览版）**——把选中的账户写成带口令的 `.osmium` 文件，供实现了[公开格式](docs/osmium-migration-format.md)的其它验证器读取；恢复回 Osmium 请用加密备份，而不是这个文件
 - **外观集中在一页**——设置 → 外观 现在汇总主题、字体、字体大小、震动、排序、标签与语言，每项点进去是自己的页面，主设置列表因此不再冗长
 - **界面字体**——可选系统默认或 **Literata**，用它自己的字体渲染预览；另有**字重滑轴**，每一档都对应一个真实的内置字体文件（Literata 400–900），调到哪一档就一定粗到哪一档。验证码刻意保持等宽。内置字体不含汉字：中文界面一律使用系统字体，字体页会直接说明这一点（并提供跳转语言设置的入口），而不是给你一堆调了也没用的选项
 - **字体大小**——主开关 + 80–200% 滑轴，叠加在系统字体缩放之上，拖动即可实时预览，并设上限以保证 PIN 键盘与账户卡片不被撑破
