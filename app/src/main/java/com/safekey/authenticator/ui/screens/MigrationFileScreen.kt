@@ -1,5 +1,6 @@
 package com.safekey.authenticator.ui.screens
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,6 +52,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.util.Base64
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -367,10 +369,24 @@ private fun MigrationChoice(issuer: String, label: String, checked: Boolean, ena
 
 /** All bytes have already passed the pure PNG header and size checks. */
 private fun rasterForImport(bytes: ByteArray): String? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-    if (bounds.outMimeType != "image/png" || bounds.outWidth !in 1..256 || bounds.outHeight !in 1..256) return null
-    val sanitized = IconRenderer.prepareForStorage(bytes, "image/png") ?: return null
-    return try { Base64.getEncoder().encodeToString(sanitized.bytes) }
-    finally { sanitized.bytes.fill(0) }
+    return try {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outMimeType != "image/png" || bounds.outWidth !in 1..256 || bounds.outHeight !in 1..256) return null
+        // The PNG-only migration field must not use the image renderer's SVG sniffing.
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
+        try {
+            val output = ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) return null
+            val sanitized = output.toByteArray()
+            try { Base64.getEncoder().encodeToString(sanitized) }
+            finally { sanitized.fill(0) }
+        } finally {
+            bitmap.recycle()
+        }
+    } catch (_: Exception) {
+        null
+    } catch (_: OutOfMemoryError) {
+        null
+    }
 }

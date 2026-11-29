@@ -22,8 +22,8 @@ class MigrationFileTest {
         assertEquals(9007199254740993L, accounts[1].counter)
         assertEquals("Steam", accounts[2].issuer)
         assertEquals("94287082", code(accounts[0]))
-        assertEquals(code(VaultAccount(secret = secret, type = "hotp", counter = 9007199254740993L)), code(accounts[1]))
-        assertEquals(code(VaultAccount(secret = secret, issuer = "Steam", digits = 5)), code(accounts[2]))
+        assertEquals("354518", code(accounts[1]))
+        assertEquals("PV9M4", code(accounts[2]))
     }
 
     @Test fun `export randomizes the ciphertext and preserves the account icon`() {
