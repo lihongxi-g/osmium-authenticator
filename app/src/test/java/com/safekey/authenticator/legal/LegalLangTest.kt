@@ -1,5 +1,6 @@
 package com.safekey.authenticator.legal
 
+import com.safekey.authenticator.BuildConfig
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -54,16 +55,18 @@ class LegalLangTest {
 
     @Test
     fun urls() {
+        val segment = "v" + BuildConfig.VERSION_NAME
+        assertEquals(segment, LegalDocsRepository.versionSegment)
         assertEquals(
-            "https://osmium.im/useragreement/zh-Hans.txt",
+            "https://osmium.im/legal/$segment/useragreement/zh-Hans.txt",
             LegalDocsRepository.textUrl(LegalDoc.TERMS, "zh-Hans")
         )
         assertEquals(
-            "https://osmium.im/privacypolicy/en.txt",
+            "https://osmium.im/legal/$segment/privacypolicy/en.txt",
             LegalDocsRepository.textUrl(LegalDoc.PRIVACY, "en")
         )
         assertEquals(
-            "https://osmium.im/useragreement/de/",
+            "https://osmium.im/legal/$segment/useragreement/de/",
             LegalDocsRepository.pageUrl(LegalDoc.TERMS, "de")
         )
     }

@@ -13,19 +13,24 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /**
- * Fetches the latest Terms of Use and Privacy Policy from osmium.im.
+ * Fetches the Terms of Use and Privacy Policy that belong to this app version
+ * from osmium.im.
  *
- * Requests are plain GETs for public text. They carry no account,
- * authenticator or device data; the only header added is a User-Agent with
- * the app name and version. Reads happen only when the user opens a document
- * (About → Terms of Use / Privacy Policy), throttled to [COOLDOWN_MS] between
- * successful refreshes.
+ * Each release is served under `/legal/v<version>/...`, so a user on an older
+ * build keeps reading the copy that was published for that build instead of a
+ * newer document. Requests are plain GETs for public text. They carry no
+ * account, authenticator or device data; the only header added is a
+ * User-Agent with the app name and version. Reads happen only when the user
+ * opens a document (About → Terms of Use / Privacy Policy), throttled to
+ * [COOLDOWN_MS] between successful refreshes.
  * Results are held in memory only. The diagnostic log records metadata
  * (document, HTTP status) and never any content.
  */
 object LegalDocsRepository {
 
     const val BASE_URL = "https://osmium.im/"
+    /** The version segment shared by both document URLs, e.g. `v2.7.0`. */
+    val versionSegment: String = "v" + BuildConfig.VERSION_NAME
     private const val COOLDOWN_MS = 10 * 60 * 1000L
     private const val CONNECT_TIMEOUT_MS = 8_000
     private const val READ_TIMEOUT_MS = 12_000
@@ -52,9 +57,11 @@ object LegalDocsRepository {
     /** Fetches both documents now, bypassing the cooldown (dialog retry). */
     suspend fun refreshNow(context: Context) = refresh(context, force = true)
 
-    fun textUrl(doc: LegalDoc, code: String): String = "$BASE_URL${doc.path}/$code.txt"
+    fun textUrl(doc: LegalDoc, code: String): String =
+        "$BASE_URL" + "legal/$versionSegment/${doc.path}/$code.txt"
 
-    fun pageUrl(doc: LegalDoc, code: String): String = "$BASE_URL${doc.path}/$code/"
+    fun pageUrl(doc: LegalDoc, code: String): String =
+        "$BASE_URL" + "legal/$versionSegment/${doc.path}/$code/"
 
     private suspend fun refresh(context: Context, force: Boolean) {
         val now = System.currentTimeMillis()
