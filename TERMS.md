@@ -2,7 +2,7 @@
 
 *Effective date: November 28, 2026 · Applies to Osmium v2.6.6.3 and later*
 
-*Current version, published at osmium.im. The app reads it when you open About → Terms of Use.*
+*Published at osmium.im. The app reads it when you open About → Terms of Use.*
 
 By installing or using Osmium, you agree to the following terms.
 

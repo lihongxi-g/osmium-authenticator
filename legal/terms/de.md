@@ -2,7 +2,7 @@
 
 *Gültig ab: 28. November 2026 · Gilt für Osmium v2.6.6.3 und spätere Versionen*
 
-*Aktuelle Fassung, veröffentlicht auf osmium.im. Die App liest sie, wenn du sie unter „Über → Nutzungsbedingungen“ öffnest.*
+*Veröffentlicht auf osmium.im. Die App liest sie, wenn du sie unter „Über → Nutzungsbedingungen“ öffnest.*
 
 Durch die Installation oder Nutzung von Osmium stimmst du den folgenden Bedingungen zu.
 

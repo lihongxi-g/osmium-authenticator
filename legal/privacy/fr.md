@@ -2,7 +2,7 @@
 
 *Date d’entrée en vigueur : 28 novembre 2026 · S’applique à Osmium v2.6.6.3 et versions ultérieures*
 
-*Version actuelle, publiée sur osmium.im. L’application la lit lorsque vous ouvrez À propos → Politique de confidentialité.*
+*Publiée sur osmium.im. L’application la lit lorsque vous ouvrez À propos → Politique de confidentialité.*
 
 Osmium ne collecte, ne vend ni n’utilise de données personnelles à des fins publicitaires ou d’analyse. Il n’existe ni système de compte, ni inscription, ni SDK publicitaire, ni rapporteur de plantages, ni compte cloud Osmium, ni serveur de synchronisation. À la première ouverture de chaque version, un écran de bienvenue présente l’application et demande si elle doit rechercher des mises à jour ; tant que vous n’avez pas validé cet écran (ou activé la vérification plus tard dans les paramètres), l’application n’effectue aucune requête réseau au démarrage.
 

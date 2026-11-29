@@ -2,7 +2,7 @@
 
 *Date d’entrée en vigueur : 28 novembre 2026 · S’applique à Osmium v2.6.6.3 et versions ultérieures*
 
-*Version actuelle, publiée sur osmium.im. L’application la lit lorsque vous ouvrez À propos → Conditions d’utilisation.*
+*Publiée sur osmium.im. L’application la lit lorsque vous ouvrez À propos → Conditions d’utilisation.*
 
 En installant ou en utilisant Osmium, vous acceptez les conditions suivantes.
 

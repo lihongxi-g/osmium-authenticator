@@ -2,7 +2,7 @@
 
 *Gültig ab: 28. November 2026 · Gilt für Osmium v2.6.6.3 und spätere Versionen*
 
-*Aktuelle Fassung, veröffentlicht auf osmium.im. Die App liest sie, wenn du sie unter „Über → Datenschutzerklärung“ öffnest.*
+*Veröffentlicht auf osmium.im. Die App liest sie, wenn du sie unter „Über → Datenschutzerklärung“ öffnest.*
 
 Osmium erhebt, verkauft oder nutzt keine personenbezogenen Daten für Werbung oder Analysen. Es gibt kein Kontosystem, keine Registrierung, kein Werbe-SDK und keinen Absturzmelder sowie kein Osmium-Cloud-Konto und keinen Synchronisierungsserver. Beim ersten Start jeder Version zeigt die App einen Willkommensbildschirm, der sie erklärt und fragt, ob nach Aktualisierungen gesucht werden soll; bis du diesen Bildschirm bestätigst (oder die Prüfung später in den Einstellungen einschaltest), stellt die App beim Start keine Netzwerkanfrage.
 

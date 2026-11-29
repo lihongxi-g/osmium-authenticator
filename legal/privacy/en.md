@@ -2,7 +2,7 @@
 
 *Effective date: November 28, 2026 · Applies to Osmium v2.6.6.3 and later*
 
-*Current version, published at osmium.im. The app reads it when you open About → Privacy Policy.*
+*Published at osmium.im. The app reads it when you open About → Privacy Policy.*
 
 Osmium does not collect, sell or use personal data for advertising or analytics. There is no account system, no registration, no advertising SDK and no crash reporter, and no Osmium cloud account or synchronization server. The first time you open each version, a welcome screen explains the app and asks whether to check for updates; until you accept that screen (or switch the check on later in Settings), the app makes no network request at start-up.
 
