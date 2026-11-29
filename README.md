@@ -2,6 +2,8 @@
 
 Osmium is a privacy-first Android TOTP/HOTP authenticator, released under the GNU GPL v3 or later. Codes are computed on-device; account data is encrypted before it is written using a non-exportable Android Keystore key. No account is required and no telemetry is collected.
 
+> **Public format:** the password-protected migration file (`.osmium`, v1) is documented for any project that wants to read or write it — [specification](docs/osmium-migration-format.md) · [offline decoder](scripts/osmium_transfer.py) · [test fixture](app/src/test/resources/migration-v1.osmium) (password `测试迁移🔐`).
+
 The app itself fetches the Terms of Use and Privacy Policy from osmium.im when you open them (Settings → About), so you always see the current versions (no user data is sent). All other network features are optional: user-configured WebDAV backup, update checks against the GitHub Releases API and against the version files on osmium.im (a switch each for stable releases and for preview builds, asked once on the welcome screen the first time you open each version, where the stable switch is preselected and the preview switch is not; both can be changed in Settings at any time), and user-initiated encrypted transfer between two devices on the same Wi-Fi network. External links such as GitHub and the verification lab are opened by the system browser or another app.
 
 ## Features
