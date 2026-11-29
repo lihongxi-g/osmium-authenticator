@@ -1,8 +1,5 @@
 package com.safekey.authenticator.ui.screens
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -30,7 +26,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,9 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
@@ -66,9 +59,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.util.Base64
 
+/**
+ * One-way encrypted export: Osmium writes a `.osmium` file, other authenticators
+ * read it. Osmium itself never imports this format; restoring into Osmium uses
+ * the encrypted backup under Settings → Data.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
@@ -79,10 +76,6 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
     val visible = remember(accounts) { accounts.filterNot { it.hidden } }
     val visibleIds = remember(visible) { visible.map { it.id }.toSet() }
     var selected by remember { mutableStateOf(emptySet<String>()) }
-    var importSelected by remember { mutableStateOf(emptySet<Int>()) }
-    var preview by remember { mutableStateOf<MigrationFile.Result?>(null) }
-    var importFile by remember { mutableStateOf<ByteArray?>(null) }
-    var inputPassword by remember { mutableStateOf("") }
     var exportPassword by remember { mutableStateOf<String?>(null) }
     var pendingOutput by remember { mutableStateOf<ByteArray?>(null) }
     var skippedExportIcons by remember { mutableStateOf(0) }
@@ -114,10 +107,11 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
                     context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
                         ?: throw IllegalStateException()
                 }
-                noticeIsError = false
-                notice = if (skippedExportIcons == 0) context.getString(R.string.secure_migration_saved)
+                val message = if (skippedExportIcons == 0) context.getString(R.string.secure_migration_saved)
                 else context.getString(R.string.secure_migration_icons_skipped, skippedExportIcons)
-                vm.showToast(context.getString(R.string.secure_migration_saved))
+                noticeIsError = false
+                notice = message
+                vm.showToast(message)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -125,28 +119,6 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
                 notice = errorMessage(e)
             } finally {
                 bytes.fill(0)
-                busy = false
-            }
-        }
-    }
-
-    val loadFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        vm.setTransferPickerActive(false)
-        if (uri != null) scope.launch {
-            busy = true
-            notice = null
-            try {
-                importFile = withContext(Dispatchers.IO) {
-                    context.contentResolver.openInputStream(uri)?.use { MigrationFile.readFile(it) }
-                        ?: throw IllegalStateException()
-                }
-                inputPassword = ""
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                noticeIsError = true
-                notice = errorMessage(e)
-            } finally {
                 busy = false
             }
         }
@@ -203,51 +175,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
         }
     }
 
-    fun decryptFile(bytes: ByteArray) {
-        val password = inputPassword.toCharArray()
-        inputPassword = ""
-        notice = null
-        busy = true
-        scope.launch {
-            try {
-                val decoded = withContext(Dispatchers.Default) {
-                    val result = MigrationFile.decrypt(bytes, password)
-                    var skipped = result.skippedIcons
-                    val normalized = result.accounts.map { item ->
-                        if (item.icon.isBlank()) item else {
-                            val png = MigrationFile.readIcon(item.icon)
-                            val clean = png?.let { rasterForImport(it) }
-                            png?.fill(0)
-                            if (clean == null) {
-                                skipped++
-                                item.copy(icon = "", iconMime = "")
-                            } else item.copy(icon = clean)
-                        }
-                    }
-                    MigrationFile.Result(normalized, skipped)
-                }
-                bytes.fill(0)
-                importFile = null
-                importSelected = decoded.accounts.indices.toSet()
-                preview = decoded
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                noticeIsError = true
-                notice = errorMessage(e)
-                if ((e as? MigrationFile.Failure)?.reason != MigrationFile.Error.AUTHENTICATION) {
-                    bytes.fill(0)
-                    importFile = null
-                }
-            } finally {
-                password.fill('\u0000')
-                busy = false
-            }
-        }
-    }
-
-    val current = preview
-    val selectionCount = if (current == null) selected.count { it in visibleIds } else importSelected.size
+    val selectionCount = selected.count { it in visibleIds }
     Scaffold(topBar = { SimpleTopBar(stringResource(R.string.secure_migration_title), onBack = onBack) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -258,48 +186,26 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
                 item(key = "heading") {
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            stringResource(if (current == null) R.string.secure_migration_pick_accounts else R.string.secure_migration_preview),
+                            stringResource(R.string.secure_migration_pick_accounts),
                             style = MaterialTheme.typography.titleLarge,
                         )
-                        if (current == null && visible.isEmpty()) {
+                        if (visible.isEmpty()) {
                             Text(stringResource(R.string.secure_migration_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (current != null && current.skippedIcons > 0) {
-                            Text(stringResource(R.string.secure_migration_icons_skipped, current.skippedIcons), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
-                if (current == null) {
-                    if (visible.isNotEmpty()) item(key = "selectAll") {
-                        val all = selectionCount == visible.size
-                        TextButton(enabled = !busy, onClick = { selected = if (all) emptySet() else visibleIds }) {
-                            Text(stringResource(if (all) R.string.secure_migration_clear_selection else R.string.select_all))
-                        }
-                        HorizontalDivider()
+                if (visible.isNotEmpty()) item(key = "selectAll") {
+                    val all = selectionCount == visible.size
+                    TextButton(enabled = !busy, onClick = { selected = if (all) emptySet() else visibleIds }) {
+                        Text(stringResource(if (all) R.string.secure_migration_clear_selection else R.string.select_all))
                     }
-                    items(visible, key = { "account-" + it.id }) { account ->
-                        MigrationChoice(account, account.id in selected, !busy) { checked ->
-                            selected = if (checked) selected + account.id else selected - account.id
-                        }
-                        HorizontalDivider()
+                    HorizontalDivider()
+                }
+                items(visible, key = { "account-" + it.id }) { account ->
+                    MigrationChoice(account, account.id in selected, !busy) { checked ->
+                        selected = if (checked) selected + account.id else selected - account.id
                     }
-                } else {
-                    items(current.accounts.size, key = { "incoming-$it" }) { index ->
-                        val entry = current.accounts[index]
-                        val account = remember(entry, index) {
-                            Account(
-                                id = "incoming-$index", issuer = entry.issuer, label = entry.label,
-                                secret = "", algorithm = entry.algorithm, digits = entry.digits,
-                                period = entry.period, sortOrder = 0, createdAt = 0, updatedAt = 0,
-                                icon = entry.icon.takeIf { it.isNotEmpty() }?.let { Base64.getDecoder().decode(it) },
-                                iconMime = entry.iconMime,
-                            )
-                        }
-                        MigrationChoice(account, index in importSelected, !busy) { checked ->
-                            importSelected = if (checked) importSelected + index else importSelected - index
-                        }
-                        HorizontalDivider()
-                    }
+                    HorizontalDivider()
                 }
             }
             HorizontalDivider()
@@ -310,58 +216,11 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = if (noticeIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(stringResource(R.string.secure_migration_selected, selectionCount), style = MaterialTheme.typography.labelLarge)
-                        if (current == null) {
-                            Button(
-                                enabled = !busy && selectionCount > 0,
-                                onClick = { exportPassword = MigrationFile.newPassword() },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text(stringResource(R.string.secure_migration_export)) }
-                            OutlinedButton(
-                                enabled = !busy,
-                                onClick = {
-                                    notice = null
-                                    vm.setTransferPickerActive(true)
-                                    try {
-                                        loadFile.launch(arrayOf("*/*"))
-                                    } catch (e: Exception) {
-                                        vm.setTransferPickerActive(false)
-                                        noticeIsError = true
-                                        notice = errorMessage(e)
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) { Text(stringResource(R.string.secure_migration_import)) }
-                        } else {
-                            Button(
-                                enabled = !busy && importSelected.isNotEmpty(),
-                                modifier = Modifier.fillMaxWidth(),
-                                onClick = {
-                                    val chosen = current.accounts.filterIndexed { index, _ -> index in importSelected }
-                                    busy = true
-                                    notice = null
-                                    scope.launch {
-                                        try {
-                                            withContext(Dispatchers.IO) { repository.applyImport(chosen, emptyList()) }
-                                            preview = null
-                                            importSelected = emptySet()
-                                            vm.showToast(context.getString(R.string.import_done, chosen.size))
-                                        } catch (e: CancellationException) {
-                                            throw e
-                                        } catch (e: Exception) {
-                                            noticeIsError = true
-                                            notice = errorMessage(e)
-                                        } finally {
-                                            busy = false
-                                        }
-                                    }
-                                },
-                            ) { Text(stringResource(R.string.fileimport_import_button)) }
-                            TextButton(enabled = !busy, onClick = {
-                                preview = null
-                                importSelected = emptySet()
-                                notice = null
-                            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.cancel)) }
-                        }
+                        Button(
+                            enabled = !busy && selectionCount > 0,
+                            onClick = { exportPassword = MigrationFile.newPassword() },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text(stringResource(R.string.secure_migration_export)) }
                     }
                 }
             }
@@ -400,40 +259,6 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { exportPassword = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-
-    importFile?.let { bytes ->
-        fun cancel() {
-            if (busy) return
-            bytes.fill(0)
-            importFile = null
-            inputPassword = ""
-        }
-        AlertDialog(
-            properties = secureDialog,
-            onDismissRequest = { cancel() },
-            title = { Text(stringResource(R.string.secure_migration_password)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = inputPassword,
-                        onValueChange = { if (it.length <= 1024) inputPassword = it },
-                        enabled = !busy,
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    notice?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                }
-            },
-            confirmButton = {
-                TextButton(enabled = inputPassword.isNotEmpty() && !busy, onClick = { decryptFile(bytes) }) {
-                    Text(stringResource(R.string.secure_migration_open))
-                }
-            },
-            dismissButton = { TextButton(enabled = !busy, onClick = { cancel() }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
 }
 
 @Composable
@@ -454,29 +279,5 @@ private fun MigrationChoice(account: Account, checked: Boolean, enabled: Boolean
             }
         }
         Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
-    }
-}
-
-/** All bytes have already passed the pure PNG header and size checks. */
-private fun rasterForImport(bytes: ByteArray): String? {
-    return try {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        if (bounds.outMimeType != "image/png" || bounds.outWidth !in 1..256 || bounds.outHeight !in 1..256) return null
-        // The PNG-only migration field must not use the image renderer's SVG sniffing.
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-        try {
-            val output = ByteArrayOutputStream()
-            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) return null
-            val sanitized = output.toByteArray()
-            try { Base64.getEncoder().encodeToString(sanitized) }
-            finally { sanitized.fill(0) }
-        } finally {
-            bitmap.recycle()
-        }
-    } catch (_: Exception) {
-        null
-    } catch (_: OutOfMemoryError) {
-        null
     }
 }

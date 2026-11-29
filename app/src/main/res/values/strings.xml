@@ -809,8 +809,8 @@
     <string name="icon_letter_desc">Use the first letter in a theme colour when no icon is set</string>
     <string name="icon_custom_pick">Choose from gallery</string>
     <string name="icon_custom_failed">Image could not be read</string>
-    <string name="secure_migration_title">Encrypted migration</string>
-    <string name="secure_migration_description">Import or export .osmium files</string>
+    <string name="secure_migration_title">Encrypted export</string>
+    <string name="secure_migration_description">Export a password-protected .osmium file that other authenticators can read</string>
     <string name="secure_migration_pick_accounts">Select accounts to export</string>
     <string name="secure_migration_select_all">Select all</string>
     <string name="secure_migration_export">Export</string>
@@ -818,7 +818,7 @@
     <string name="secure_migration_preview">Select accounts to add as new entries</string>
     <string name="secure_migration_icons_skipped">%1$d icons could not be included.</string>
     <string name="secure_migration_password">Migration password</string>
-    <string name="secure_migration_password_note">Save this password separately from the file. You will need it to import.</string>
+    <string name="secure_migration_password_note">Keep this password separate from the file; the authenticator that reads the file will ask for it.</string>
     <string name="secure_migration_save_file">Save file</string>
     <string name="secure_migration_open">Unlock</string>
     <string name="secure_migration_saved">Encrypted file saved.</string>

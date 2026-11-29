@@ -805,8 +805,8 @@
     <string name="icon_letter_desc">沒有圖示時，以主題色的首字母代替</string>
     <string name="icon_custom_pick">從相簿選擇</string>
     <string name="icon_custom_failed">無法讀取這張圖片</string>
-    <string name="secure_migration_title">加密移轉</string>
-    <string name="secure_migration_description">匯入或匯出 .osmium 檔案</string>
+    <string name="secure_migration_title">加密匯出</string>
+    <string name="secure_migration_description">匯出帶口令的 .osmium 檔案，供其它驗證器讀取</string>
     <string name="secure_migration_pick_accounts">選擇要匯出的帳戶</string>
     <string name="secure_migration_select_all">全選</string>
     <string name="secure_migration_export">匯出</string>
@@ -814,7 +814,7 @@
     <string name="secure_migration_preview">選擇要新增的帳戶</string>
     <string name="secure_migration_icons_skipped">有 %1$d 個圖示無法隨帳戶移轉。</string>
     <string name="secure_migration_password">移轉密碼</string>
-    <string name="secure_migration_password_note">請將密碼與檔案分開保管，匯入時需要此密碼。</string>
+    <string name="secure_migration_password_note">請將口令與檔案分開保管，讀取該檔案的驗證器會要求輸入它。</string>
     <string name="secure_migration_save_file">儲存檔案</string>
     <string name="secure_migration_open">解鎖</string>
     <string name="secure_migration_saved">已儲存加密檔案。</string>

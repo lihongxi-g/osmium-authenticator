@@ -792,8 +792,8 @@
     <string name="icon_letter_desc">Afficher l\'initiale dans une couleur du thème quand aucune icône n\'est définie</string>
     <string name="icon_custom_pick">Choisir dans la galerie</string>
     <string name="icon_custom_failed">Impossible de lire cette image</string>
-    <string name="secure_migration_title">Migration chiffrée</string>
-    <string name="secure_migration_description">Importer ou exporter des fichiers .osmium</string>
+    <string name="secure_migration_title">Export chiffré</string>
+    <string name="secure_migration_description">Exporter un fichier .osmium protégé par mot de passe, lisible par d'autres applications d'authentification</string>
     <string name="secure_migration_pick_accounts">Sélectionner les comptes à exporter</string>
     <string name="secure_migration_select_all">Tout sélectionner</string>
     <string name="secure_migration_export">Exporter</string>
@@ -801,7 +801,7 @@
     <string name="secure_migration_preview">Sélectionner les comptes à ajouter comme nouvelles entrées</string>
     <string name="secure_migration_icons_skipped">%1$d icônes n’ont pas pu être incluses.</string>
     <string name="secure_migration_password">Mot de passe de migration</string>
-    <string name="secure_migration_password_note">Conservez ce mot de passe séparément du fichier. Il sera nécessaire à l’importation.</string>
+    <string name="secure_migration_password_note">Conservez ce mot de passe séparément du fichier ; l’application d’authentification qui lit le fichier vous le demandera.</string>
     <string name="secure_migration_save_file">Enregistrer le fichier</string>
     <string name="secure_migration_open">Déverrouiller</string>
     <string name="secure_migration_saved">Fichier chiffré enregistré.</string>

@@ -36,6 +36,13 @@ class MigrationEntryTest(unittest.TestCase):
         self.assertIn('ClipData.newPlainText', clipboard)
         self.assertIn('SecureFlagPolicy.SecureOn', screen)
 
+    def test_encrypted_export_has_no_import_path(self):
+        screen = (APP / 'ui/screens/MigrationFileScreen.kt').read_text()
+        self.assertNotIn('secure_migration_import', screen)
+        self.assertNotIn('ActivityResultContracts.OpenDocument', screen)
+        self.assertNotIn('MigrationFile.decrypt', screen)
+        self.assertIn('secure_migration_export', screen)
+
     def test_migration_save_picker_does_not_supply_binary_mime_extension(self):
         screen = (APP / 'ui/screens/MigrationFileScreen.kt').read_text()
         self.assertIn('CreateDocument("*/*")', screen)

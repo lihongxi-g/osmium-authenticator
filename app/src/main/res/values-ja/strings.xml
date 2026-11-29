@@ -792,8 +792,8 @@
     <string name="icon_letter_desc">アイコンがない場合はテーマ色の頭文字を表示</string>
     <string name="icon_custom_pick">ギャラリーから選択</string>
     <string name="icon_custom_failed">この画像を読み込めませんでした</string>
-    <string name="secure_migration_title">暗号化移行</string>
-    <string name="secure_migration_description">.osmium ファイルのインポートとエクスポート</string>
+    <string name="secure_migration_title">暗号化エクスポート</string>
+    <string name="secure_migration_description">他の認証アプリが読めるパスワード付き .osmium ファイルを書き出します</string>
     <string name="secure_migration_pick_accounts">エクスポートするアカウントを選択</string>
     <string name="secure_migration_select_all">すべて選択</string>
     <string name="secure_migration_export">エクスポート</string>
@@ -801,7 +801,7 @@
     <string name="secure_migration_preview">新規追加するアカウントを選択</string>
     <string name="secure_migration_icons_skipped">%1$d 件のアイコンを移行できませんでした。</string>
     <string name="secure_migration_password">移行用パスワード</string>
-    <string name="secure_migration_password_note">パスワードはファイルと別に保管してください。インポート時に必要です。</string>
+    <string name="secure_migration_password_note">パスワードはファイルとは別に保管してください。このファイルを読み取る認証アプリが入力を求めます。</string>
     <string name="secure_migration_save_file">ファイルを保存</string>
     <string name="secure_migration_open">ロック解除</string>
     <string name="secure_migration_saved">暗号化ファイルを保存しました。</string>

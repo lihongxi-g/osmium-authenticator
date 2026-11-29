@@ -792,8 +792,8 @@
     <string name="icon_letter_desc">आइकन न होने पर थीम रंग में पहला अक्षर दिखाएँ</string>
     <string name="icon_custom_pick">गैलरी से चुनें</string>
     <string name="icon_custom_failed">वह छवि पढ़ी नहीं जा सकी</string>
-    <string name="secure_migration_title">एन्क्रिप्ट किया गया माइग्रेशन</string>
-    <string name="secure_migration_description">.osmium फ़ाइलें आयात या निर्यात करें</string>
+    <string name="secure_migration_title">एन्क्रिप्टेड निर्यात</string>
+    <string name="secure_migration_description">अन्य प्रमाणक ऐप्स द्वारा पढ़ी जा सकने वाली पासवर्ड-सुरक्षित .osmium फ़ाइल निर्यात करें</string>
     <string name="secure_migration_pick_accounts">निर्यात के लिए खाते चुनें</string>
     <string name="secure_migration_select_all">सभी चुनें</string>
     <string name="secure_migration_export">निर्यात करें</string>
@@ -801,7 +801,7 @@
     <string name="secure_migration_preview">नए खाते जोड़ने के लिए चुनें</string>
     <string name="secure_migration_icons_skipped">%1$d आइकन शामिल नहीं हो सके।</string>
     <string name="secure_migration_password">माइग्रेशन पासवर्ड</string>
-    <string name="secure_migration_password_note">इस पासवर्ड को फ़ाइल से अलग रखें। आयात के समय इसकी ज़रूरत होगी।</string>
+    <string name="secure_migration_password_note">इस पासवर्ड को फ़ाइल से अलग रखें; फ़ाइल पढ़ने वाला प्रमाणक ऐप इसे माँगेगा।</string>
     <string name="secure_migration_save_file">फ़ाइल सहेजें</string>
     <string name="secure_migration_open">अनलॉक करें</string>
     <string name="secure_migration_saved">एन्क्रिप्ट की गई फ़ाइल सहेजी गई।</string>
