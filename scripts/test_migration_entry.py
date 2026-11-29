@@ -36,6 +36,12 @@ class MigrationEntryTest(unittest.TestCase):
         self.assertIn('ClipData.newPlainText', clipboard)
         self.assertIn('SecureFlagPolicy.SecureOn', screen)
 
+    def test_migration_save_picker_does_not_supply_binary_mime_extension(self):
+        screen = (APP / 'ui/screens/MigrationFileScreen.kt').read_text()
+        self.assertIn('CreateDocument("*/*")', screen)
+        self.assertNotIn('CreateDocument("application/octet-stream")', screen)
+        self.assertIn('saveFile.launch("osmium-migration.osmium")', screen)
+
 
 if __name__ == '__main__':
     unittest.main()

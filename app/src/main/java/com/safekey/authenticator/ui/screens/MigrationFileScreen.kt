@@ -101,7 +101,7 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
         null -> R.string.secure_migration_error_io
     })
 
-    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+    val saveFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
         vm.setTransferPickerActive(false)
         val bytes = pendingOutput
         pendingOutput = null
