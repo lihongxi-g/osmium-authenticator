@@ -3,7 +3,9 @@ package com.safekey.authenticator.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +46,6 @@ import com.safekey.authenticator.SafeKeyApp
 import com.safekey.authenticator.totp.exporter.ExportFormat
 import com.safekey.authenticator.totp.exporter.Exporters
 import com.safekey.authenticator.ui.components.DialogBodyText
-import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.components.sendFeedbackWithLog
@@ -226,14 +228,6 @@ fun ExportToOthersScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            if (onEncryptedMigration != null) {
-                SettingRow(
-                    icon = AppIcons.Security,
-                    title = stringResource(R.string.secure_migration_title),
-                    description = stringResource(R.string.secure_migration_description),
-                    onClick = onEncryptedMigration,
-                )
-            }
             Text(
                 text = stringResource(R.string.export_other_intro),
                 style = MaterialTheme.typography.bodyMedium,
@@ -253,10 +247,22 @@ fun ExportToOthersScreen(
                 )
             }
 
-            GoogleTransferCard(
+            TransferActionCard(
+                icon = AppIcons.QrCodeScanner,
+                title = stringResource(R.string.export_other_fmt_google),
+                description = stringResource(R.string.export_other_fmt_google_desc),
                 enabled = !preparingGoogle && !working,
-                onClick = { confirmPlaintextExport { startGoogleTransfer() } }
+                onClick = { confirmPlaintextExport { startGoogleTransfer() } },
             )
+            if (onEncryptedMigration != null) {
+                TransferActionCard(
+                    icon = AppIcons.Security,
+                    title = stringResource(R.string.secure_migration_title),
+                    description = stringResource(R.string.secure_migration_description),
+                    enabled = !preparingGoogle && !working,
+                    onClick = onEncryptedMigration,
+                )
+            }
 
             error?.let {
                 Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
@@ -383,33 +389,34 @@ private fun FormatCard(
     }
 }
 
-/**
- * Entry point for the Google Authenticator transfer: unlike the three file
- * formats, this one shows QR codes and writes nothing to disk.
- */
 @Composable
-private fun GoogleTransferCard(enabled: Boolean, onClick: () -> Unit) {
+private fun TransferActionCard(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .selectable(selected = false, enabled = enabled, onClick = onClick)
+                .clickable(enabled = enabled, onClick = onClick)
                 .padding(12.dp)
         ) {
-            Icon(
-                imageVector = AppIcons.QrCodeScanner,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(Modifier.width(12.dp))
+            // Match the radio-button slot in the format cards above.
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.width(8.dp))
             Column {
                 Text(
-                    text = stringResource(R.string.export_other_fmt_google),
+                    text = title,
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    text = stringResource(R.string.export_other_fmt_google_desc),
+                    text = description,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

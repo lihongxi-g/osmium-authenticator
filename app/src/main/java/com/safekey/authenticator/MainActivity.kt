@@ -595,20 +595,20 @@ class MainActivity : FragmentActivity() {
     }
 
     @Composable
-    private fun ExportToOthersRoute() {
+    private fun ExportToOthersRoute(screen: Screen.ExportToOthers) {
         val settings by vm.settings.collectAsState()
         var showMethods by remember { mutableStateOf(false) }
         var pinMode by remember { mutableStateOf(false) }
         var pinError by remember { mutableStateOf<String?>(null) }
         fun verified() {
-            if (vm.nav.current == Screen.ExportToOthers && !vm.rootRestricted.value) {
+            if (vm.nav.current === screen && !vm.rootRestricted.value) {
                 vm.nav.push(Screen.MigrationFile)
             }
         }
         ExportToOthersScreen(
             vm = vm,
             onEncryptedMigration = if ("import" !in settings.devHiddenFeatures) {
-                { showMethods = true }
+                { if (screen.identityVerified) verified() else showMethods = true }
             } else null,
             onDone = { vm.nav.pop() },
             onBack = { vm.nav.pop() },
@@ -1668,7 +1668,7 @@ private fun IntegrityNoticeDialog(
                 onBack = { vm.nav.pop() }
             )
 
-            is Screen.ExportToOthers -> ExportToOthersRoute()
+            is Screen.ExportToOthers -> ExportToOthersRoute(screen)
 
             is Screen.MigrationFile -> MigrationFileScreen(vm = vm, onBack = { vm.nav.pop() })
 

@@ -42,8 +42,8 @@ sealed class Screen {
     /** Which accounts belong to one tag; opened from the tag list. */
     data class TagAccounts(val tagId: String) : Screen()
     object Export : Screen()
-    /** Plaintext export for users migrating to another authenticator. */
-    object ExportToOthers : Screen()
+    /** Whether the user passed identity verification when entering this export screen. */
+    class ExportToOthers(val identityVerified: Boolean = false) : Screen()
     object MigrationFile : Screen()
     object Import : Screen()
     /** WebDAV backup to a user-configured server on the local network. */

@@ -448,12 +448,14 @@ fun SettingsScreen(
                 title = stringResource(R.string.export_other_title),
                 description = stringResource(R.string.export_other_desc),
                 onClick = {
-                    // The encrypted migration entry performs its own verification.
                     if (!rootBlocked("feature")) {
                         if (verifyRequired(AppSettings.VERIFY_EXPORT_OTHER)) {
-                            askVerify { vm.nav.push(Screen.ExportToOthers) }
+                            val canVerify = hasPin || onRequireBiometricStrict != null || onRequireCredentialStrict != null
+                            askVerify(strict = canVerify) {
+                                vm.nav.push(Screen.ExportToOthers(identityVerified = canVerify))
+                            }
                         } else {
-                            vm.nav.push(Screen.ExportToOthers)
+                            vm.nav.push(Screen.ExportToOthers())
                         }
                     }
                 }
