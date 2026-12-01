@@ -791,6 +791,7 @@
     <string name="icon_letter_title">문자 아이콘</string>
     <string name="icon_letter_desc">아이콘이 없으면 테마 색의 첫 글자 표시</string>
     <string name="icon_custom_pick">갤러리에서 선택</string>
+    <string name="icon_custom_pick_file">파일 선택</string>
     <string name="icon_custom_failed">이미지를 읽을 수 없습니다</string>
     <string name="secure_migration_title">암호화된 내보내기</string>
     <string name="secure_migration_description">다른 인증 앱에서 읽을 수 있는 암호로 보호된 .osmium 파일을 내보냅니다</string>

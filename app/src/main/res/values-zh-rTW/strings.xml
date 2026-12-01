@@ -804,6 +804,7 @@
     <string name="icon_letter_title">首字母圖示</string>
     <string name="icon_letter_desc">沒有圖示時，以主題色的首字母代替</string>
     <string name="icon_custom_pick">從相簿選擇</string>
+    <string name="icon_custom_pick_file">選擇檔案</string>
     <string name="icon_custom_failed">無法讀取這張圖片</string>
     <string name="secure_migration_title">加密匯出</string>
     <string name="secure_migration_description">匯出帶口令的 .osmium 檔案，供其它驗證器讀取</string>

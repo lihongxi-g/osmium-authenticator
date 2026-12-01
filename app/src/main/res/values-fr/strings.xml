@@ -791,6 +791,7 @@
     <string name="icon_letter_title">Icônes à initiale</string>
     <string name="icon_letter_desc">Afficher l\'initiale dans une couleur du thème quand aucune icône n\'est définie</string>
     <string name="icon_custom_pick">Choisir dans la galerie</string>
+    <string name="icon_custom_pick_file">Choisir un fichier</string>
     <string name="icon_custom_failed">Impossible de lire cette image</string>
     <string name="secure_migration_title">Export chiffré</string>
     <string name="secure_migration_description">Exporter un fichier .osmium protégé par mot de passe, lisible par d’autres applications d’authentification</string>

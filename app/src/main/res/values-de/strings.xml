@@ -791,6 +791,7 @@
     <string name="icon_letter_title">Buchstaben-Symbole</string>
     <string name="icon_letter_desc">Ohne Symbol den Anfangsbuchstaben in einer Themenfarbe zeigen</string>
     <string name="icon_custom_pick">Aus Galerie wählen</string>
+    <string name="icon_custom_pick_file">Datei auswählen</string>
     <string name="icon_custom_failed">Bild konnte nicht gelesen werden</string>
     <string name="secure_migration_title">Verschlüsselter Export</string>
     <string name="secure_migration_description">Eine passwortgeschützte .osmium-Datei exportieren, die andere Authenticator-Apps lesen können</string>

@@ -791,6 +791,7 @@
     <string name="icon_letter_title">文字アイコン</string>
     <string name="icon_letter_desc">アイコンがない場合はテーマ色の頭文字を表示</string>
     <string name="icon_custom_pick">ギャラリーから選択</string>
+    <string name="icon_custom_pick_file">ファイルを選択</string>
     <string name="icon_custom_failed">この画像を読み込めませんでした</string>
     <string name="secure_migration_title">暗号化エクスポート</string>
     <string name="secure_migration_description">他の認証アプリが読めるパスワード付き .osmium ファイルを書き出します</string>
