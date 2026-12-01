@@ -1,9 +1,11 @@
 package com.safekey.authenticator.ui.screens
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -114,27 +116,34 @@ fun IconPickerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // GET_CONTENT, not the photo picker: PickVisualMedia only lists media that
-    // MediaStore has indexed, so SVG files never show up there (issue #9).
-    // GET_CONTENT opens the app chooser, so a file manager can be used too —
-    // the same intent and filter Aegis uses for custom icons.
-    val imagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()
+    // Two explicit entries. GET_CONTENT is not used: on current Android the
+    // system rewrites an image/* GET_CONTENT request into the photo picker,
+    // which only lists MediaStore media, so SVG files never appear there.
+    // SAF (OpenDocument) is never rewritten and can reach any file.
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
+    }
+
+    val filePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             scope.launch {
                 val mime = context.contentResolver.getType(uri)
                 val bytes = withContext(Dispatchers.IO) { readIconSource(context, uri) }
-                if (bytes == null) {
-                    Toast.makeText(context, R.string.icon_custom_failed, Toast.LENGTH_SHORT).show()
-                } else if (IconRenderer.isSvg(bytes, mime)) {
+                when {
+                    bytes == null ->
+                        Toast.makeText(context, R.string.icon_custom_failed, Toast.LENGTH_SHORT).show()
                     // SVG has no crop step: rasterise it straight into the slot.
-                    // Bitmaps keep going through the crop screen.
-                    vm.setAccountIconFromImage(accountId, bytes, mime) { saved ->
-                        if (saved) onBack()
-                    }
-                } else {
-                    vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
+                    IconRenderer.isSvg(bytes, mime) ->
+                        vm.setAccountIconFromImage(accountId, bytes, mime) { saved ->
+                            if (saved) onBack()
+                        }
+                    isRasterImage(bytes) -> vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
+                    else ->
+                        Toast.makeText(context, R.string.icon_custom_failed, Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -247,11 +256,22 @@ fun IconPickerScreen(
                         }
                     )
                 }
-                item(key = "__custom__") {
+                item(key = "__photos__") {
+                    GlyphTile(
+                        label = stringResource(R.string.icon_custom_pick),
+                        vector = AppIcons.ImageIcon,
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        }
+                    )
+                }
+                item(key = "__file__") {
                     GlyphTile(
                         label = stringResource(R.string.icon_custom_pick_file),
-                        vector = AppIcons.ImageIcon,
-                        onClick = { imagePicker.launch("image/*") }
+                        vector = AppIcons.FileUpload,
+                        onClick = { filePicker.launch(arrayOf("*/*")) }
                     )
                 }
                 items(icons, key = { it.key }) { picked ->
@@ -416,6 +436,20 @@ private fun PackIconBitmap(icon: PackIcon, size: Dp) {
             contentDescription = null,
             modifier = Modifier.size(size)
         )
+    }
+}
+
+/**
+ * Cheap bounds check: a document that is neither SVG nor a decodable raster has
+ * no icon to show, so it must not open the crop screen.
+ */
+private fun isRasterImage(bytes: ByteArray): Boolean {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    return try {
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        bounds.outWidth > 0 && bounds.outHeight > 0
+    } catch (e: Exception) {
+        false
     }
 }
 
