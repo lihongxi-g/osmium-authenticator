@@ -34,6 +34,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -61,6 +62,7 @@ import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.navigation.Screen
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** One icon plus the pack it came from, so keys stay unique across packs. */
@@ -110,29 +112,31 @@ fun IconPickerScreen(
     }
 
     val context = LocalContext.current
-    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+    val scope = rememberCoroutineScope()
 
     // GET_CONTENT, not the photo picker: PickVisualMedia only lists media that
     // MediaStore has indexed, so SVG files never show up there (issue #9).
-    // GET_CONTENT opens the app chooser, so a file manager can be used too.
+    // GET_CONTENT opens the app chooser, so a file manager can be used too —
+    // the same intent and filter Aegis uses for custom icons.
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent()
-    ) { uri -> pickedUri = uri }
-
-    // SVG has no crop step; rasterise it straight into the icon slot. Bitmaps
-    // keep going through the crop screen. The MIME type is advisory — the
-    // renderer sniffs the bytes as well.
-    LaunchedEffect(pickedUri) {
-        val uri = pickedUri ?: return@LaunchedEffect
-        pickedUri = null
-        val mime = context.contentResolver.getType(uri)
-        val bytes = withContext(Dispatchers.IO) { readIconSource(context, uri) }
-        if (bytes == null) {
-            Toast.makeText(context, R.string.icon_custom_failed, Toast.LENGTH_SHORT).show()
-        } else if (IconRenderer.isSvg(bytes, mime)) {
-            vm.setAccountIconFromImage(accountId, bytes, mime) { saved -> if (saved) onBack() }
-        } else {
-            vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val mime = context.contentResolver.getType(uri)
+                val bytes = withContext(Dispatchers.IO) { readIconSource(context, uri) }
+                if (bytes == null) {
+                    Toast.makeText(context, R.string.icon_custom_failed, Toast.LENGTH_SHORT).show()
+                } else if (IconRenderer.isSvg(bytes, mime)) {
+                    // SVG has no crop step: rasterise it straight into the slot.
+                    // Bitmaps keep going through the crop screen.
+                    vm.setAccountIconFromImage(accountId, bytes, mime) { saved ->
+                        if (saved) onBack()
+                    }
+                } else {
+                    vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
+                }
+            }
         }
     }
 
