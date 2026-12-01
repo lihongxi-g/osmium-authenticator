@@ -57,20 +57,27 @@ fun AccountIcon(
     // a different account, and produceState would keep the previous bitmap
     // until the new decode finished — a one-frame ghost of the row above.
     var bitmap by remember(key) { mutableStateOf(IconBitmapCache.peek(key)?.asImageBitmap()) }
+    var unreadable by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key) {
         if (bitmap == null) {
-            bitmap = withContext(Dispatchers.Default) {
+            val decoded = withContext(Dispatchers.Default) {
                 IconBitmapCache.getOrDecode(bytes, mime, px)?.asImageBitmap()
             }
+            if (decoded == null) unreadable = true else bitmap = decoded
         }
     }
 
-    bitmap?.let { image ->
-        Image(
+    val image = bitmap
+    when {
+        image != null -> Image(
             bitmap = image,
             contentDescription = null,
             modifier = modifier.size(size)
         )
+        // A stored icon that cannot be decoded (unsupported SVG, broken raster)
+        // must not leave an empty slot: the letter avatar still tells the user
+        // which account the row is.
+        unreadable -> LetterIcon(account = account, size = size, modifier = modifier)
     }
 }
 

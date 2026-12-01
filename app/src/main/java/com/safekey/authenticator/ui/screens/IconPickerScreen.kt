@@ -1,7 +1,9 @@
 package com.safekey.authenticator.ui.screens
 
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -39,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,13 +50,16 @@ import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.icons.IconBitmapCache
+import com.safekey.authenticator.icons.IconLimits
 import com.safekey.authenticator.icons.IconMatcher
+import com.safekey.authenticator.icons.IconRenderer
 import com.safekey.authenticator.icons.InstalledIconPack
 import com.safekey.authenticator.icons.PackIcon
 import com.safekey.authenticator.icons.iconPackDisplayNames
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.navigation.Screen
+import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -103,10 +109,29 @@ fun IconPickerScreen(
             ?: enabledPacks
     }
 
+    val context = LocalContext.current
+    var pickedUri by remember { mutableStateOf<Uri?>(null) }
+
+    // GET_CONTENT, not the photo picker: PickVisualMedia only lists media that
+    // MediaStore has indexed, so SVG files never show up there (issue #9).
+    // GET_CONTENT opens the app chooser, so a file manager can be used too.
     val imagePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) {
+        ActivityResultContracts.GetContent()
+    ) { uri -> pickedUri = uri }
+
+    // SVG has no crop step; rasterise it straight into the icon slot. Bitmaps
+    // keep going through the crop screen. The MIME type is advisory — the
+    // renderer sniffs the bytes as well.
+    LaunchedEffect(pickedUri) {
+        val uri = pickedUri ?: return@LaunchedEffect
+        pickedUri = null
+        val mime = context.contentResolver.getType(uri)
+        val bytes = withContext(Dispatchers.IO) { readIconSource(context, uri) }
+        if (bytes == null) {
+            Toast.makeText(context, R.string.icon_custom_failed, Toast.LENGTH_SHORT).show()
+        } else if (IconRenderer.isSvg(bytes, mime)) {
+            vm.setAccountIconFromImage(accountId, bytes, mime) { saved -> if (saved) onBack() }
+        } else {
             vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
         }
     }
@@ -220,13 +245,9 @@ fun IconPickerScreen(
                 }
                 item(key = "__custom__") {
                     GlyphTile(
-                        label = stringResource(R.string.icon_custom_pick),
+                        label = stringResource(R.string.icon_custom_pick_file),
                         vector = AppIcons.ImageIcon,
-                        onClick = {
-                            imagePicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
+                        onClick = { imagePicker.launch("image/*") }
                     )
                 }
                 items(icons, key = { it.key }) { picked ->
@@ -392,4 +413,33 @@ private fun PackIconBitmap(icon: PackIcon, size: Dp) {
             modifier = Modifier.size(size)
         )
     }
+}
+
+/**
+ * Reads a document the user picked into memory, bounded by
+ * [IconLimits.MAX_CUSTOM_SOURCE_BYTES]. Returns null for unreadable or
+ * oversized documents; the caller shows the "could not be read" message.
+ */
+private fun readIconSource(context: Context, uri: Uri): ByteArray? = try {
+    context.contentResolver.openInputStream(uri)?.use { input ->
+        val out = ByteArrayOutputStream()
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        var tooLarge = false
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > IconLimits.MAX_CUSTOM_SOURCE_BYTES) {
+                tooLarge = true
+                break
+            }
+            out.write(buffer, 0, read)
+        }
+        if (tooLarge) null else out.toByteArray()
+    }
+} catch (e: OutOfMemoryError) {
+    null
+} catch (e: Exception) {
+    null
 }

@@ -837,17 +837,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Stores a square crop produced by [com.safekey.authenticator.ui.screens.IconCropScreen].
-     * The crop arrives as PNG bytes; it is re-encoded through the same bounded
-     * 256 px path as pack icons and written through the encrypted icon columns.
+     * Stores a user-picked image or SVG as the account icon. Everything goes
+     * through the same bounded 256 px raster path (SVGs included) and is
+     * written to the encrypted icon columns.
      */
-    fun setAccountIconFromPng(accountId: String, png: ByteArray, onDone: (Boolean) -> Unit) {
+    fun setAccountIconFromImage(
+        accountId: String,
+        bytes: ByteArray,
+        mime: String?,
+        onDone: (Boolean) -> Unit
+    ) {
         val application = getApplication<Application>()
         viewModelScope.launch {
             val stored = withContext(Dispatchers.IO) {
                 try {
-                    if (png.isEmpty() || png.size > IconLimits.MAX_STORED_BYTES) null
-                    else IconRenderer.prepareForStorage(png, "image/png")
+                    if (bytes.isEmpty() || bytes.size > IconLimits.MAX_CUSTOM_SOURCE_BYTES) null
+                    else IconRenderer.prepareForStorage(bytes, mime)
                 } catch (e: OutOfMemoryError) {
                     null
                 } catch (e: Exception) {
@@ -864,6 +869,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    /** Crop screen result: the PNG bytes produced by the crop step. */
+    fun setAccountIconFromPng(accountId: String, png: ByteArray, onDone: (Boolean) -> Unit) =
+        setAccountIconFromImage(accountId, png, "image/png", onDone)
 
     fun clearAccountIcon(accountId: String) {
         viewModelScope.launch {

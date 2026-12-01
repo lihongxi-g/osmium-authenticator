@@ -55,6 +55,13 @@ object IconRenderer {
      */
     fun prepareForStorage(bytes: ByteArray, mime: String?): StoredIcon? {
         val bitmap = decode(bytes, mime, IconLimits.STORE_PX) ?: return null
+        // An icon that rasterises to nothing is worse than none: it would be
+        // stored and then show as an empty slot on every launch. Refusing it
+        // lets the caller report a failure instead.
+        if (!hasVisiblePixels(bitmap)) {
+            bitmap.recycle()
+            return null
+        }
         val output = ByteArrayOutputStream()
         return try {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
@@ -84,7 +91,13 @@ object IconRenderer {
         val size = px.coerceIn(16, IconLimits.MAX_SOURCE_PX)
         val decoded = decode(bytes, mime, size) ?: return null
         return try {
-            circleMask(centerSquare(decoded, size))
+            val masked = circleMask(centerSquare(decoded, size))
+            if (hasVisiblePixels(masked)) {
+                masked
+            } else {
+                masked.recycle()
+                null
+            }
         } catch (e: OutOfMemoryError) {
             decoded.recycle()
             null
@@ -220,6 +233,24 @@ object IconRenderer {
         canvas.drawBitmap(src, 0f, 0f, paint)
         src.recycle()
         return out
+    }
+
+    /**
+     * True when at least one pixel is not (nearly) transparent. A render that
+     * silently produces an empty picture — a malformed SVG, an unsupported
+     * construct — would otherwise show up as an unexplained blank slot.
+     */
+    private fun hasVisiblePixels(bitmap: Bitmap): Boolean {
+        val width = bitmap.width
+        if (width <= 0 || bitmap.height <= 0) return false
+        val row = IntArray(width)
+        for (y in 0 until bitmap.height) {
+            bitmap.getPixels(row, 0, width, 0, y, width, 1)
+            for (pixel in row) {
+                if ((pixel ushr 24) > 8) return true
+            }
+        }
+        return false
     }
 
     private fun renderSvg(bytes: ByteArray, px: Int): Bitmap? {
