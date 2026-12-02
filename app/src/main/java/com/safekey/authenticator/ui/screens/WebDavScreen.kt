@@ -85,7 +85,6 @@ fun WebDavScreen(
     // WebDAV has its own level (Settings → Security); restoring always
     // follows the parameters stored in the file.
     val securityLevel = BackupEncryptionGate.clamp(
-        context,
         BackupEncryptionLevel.fromId(settings.backupKdfWebDavLevel),
         settings.ignoreBackupMemoryLimit
     )

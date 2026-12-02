@@ -65,7 +65,6 @@ fun ExportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     // follows the file; the saved value is clamped to what this phone can run
     // unless the developer-mode override is on.
     val securityLevel = BackupEncryptionGate.clamp(
-        context,
         BackupEncryptionLevel.fromId(settings.backupKdfExportLevel),
         settings.ignoreBackupMemoryLimit
     )

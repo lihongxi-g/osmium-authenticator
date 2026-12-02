@@ -1,55 +1,45 @@
 package com.safekey.authenticator.security
 
-import android.app.ActivityManager
-import android.content.Context
-
 /**
  * Decides which [BackupEncryptionLevel] values this phone may write.
  *
- * The gate looks at the *real* total RAM reported by the platform, never at
- * the Android version: an Android 14 entry-level phone can have 3 GB while an
- * Android 12 flagship has 12 GB.
+ * The gate asks the app's Java heap, not the phone's spec sheet: Argon2
+ * allocates its whole block matrix on the heap, and Android caps that heap per
+ * app (typically 128-512 MiB) whether the phone has 4 GB or 16 GB of RAM. Total
+ * RAM never enters the decision — it is only displayed on the Security level
+ * screen, where the memory dialog also shows live heap use.
  *
- * Note the thresholds are deliberately strict (64 MiB needs 6 GB, 128 MiB
- * needs 8 GB). "6 GB" on a spec sheet is ~5.6-5.8 GiB reported by
- * [ActivityManager.MemoryInfo.totalMem], so a phone sold as 6 GB will usually
- * *not* clear the 6 GiB bar — that is intended: the levels are opt-in and the
- * safe default (STANDARD) always works.
+ * [VaultCrypto] refuses with the same [Argon2HeapBudget], so a level offered by
+ * the slider is a level the export can actually finish instead of failing with
+ * "not enough memory" after the user picked it.
  */
 object BackupEncryptionGate {
 
-    private const val BYTES_PER_GIB = 1024L * 1024L * 1024L
-
-    /** Raw total RAM in bytes, or 0 when the platform cannot tell us. */
-    fun totalMemBytes(context: Context): Long = try {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val info = ActivityManager.MemoryInfo()
-        am.getMemoryInfo(info)
-        info.totalMem
-    } catch (_: Exception) {
-        0L
-    }
-
-    /** Total RAM rounded down to whole GiB, for the "this phone has N GB" line. */
-    fun totalMemGb(context: Context): Int =
-        (totalMemBytes(context) / BYTES_PER_GIB).toInt()
+    /**
+     * Payload allowance used only while deciding what to offer. A full vault is
+     * usually a few hundred KiB; 4 MiB covers the plaintext, ciphertext and
+     * base64 copies of even a very large vault without moving the threshold.
+     */
+    private const val GATE_PAYLOAD_BYTES = 4 * 1024 * 1024
 
     /**
-     * [ignoreMemoryLimit] is the developer-mode override: it skips the RAM
-     * gate entirely. The write path then relies on the heap check and the
+     * [ignoreMemoryLimit] is the developer-mode override: it skips the heap
+     * gate entirely. The write path then relies on its own check and the
      * OutOfMemoryError catch, which is exactly what the disclaimer warns about.
      */
     fun isSupported(
-        context: Context,
         level: BackupEncryptionLevel,
         ignoreMemoryLimit: Boolean = false
+    ): Boolean = isSupported(level, ignoreMemoryLimit, Runtime.getRuntime().maxMemory())
+
+    internal fun isSupported(
+        level: BackupEncryptionLevel,
+        ignoreMemoryLimit: Boolean,
+        maxHeapBytes: Long
     ): Boolean {
         if (level == BackupEncryptionLevel.STANDARD) return true
         if (ignoreMemoryLimit) return true
-        val total = totalMemBytes(context)
-        // No reading at all: allow only the level that needs nothing.
-        if (total <= 0L) return level == BackupEncryptionLevel.STANDARD
-        return total >= level.requiredTotalMemGb * BYTES_PER_GIB
+        return Argon2HeapBudget.fits(level.memoryKib, GATE_PAYLOAD_BYTES, maxHeapBytes)
     }
 
     /**
@@ -57,19 +47,29 @@ object BackupEncryptionGate {
      * this never returns null and the export can never be blocked.
      */
     fun highestSupported(
-        context: Context,
         ignoreMemoryLimit: Boolean = false
+    ): BackupEncryptionLevel = highestSupported(ignoreMemoryLimit, Runtime.getRuntime().maxMemory())
+
+    internal fun highestSupported(
+        ignoreMemoryLimit: Boolean,
+        maxHeapBytes: Long
     ): BackupEncryptionLevel =
-        BackupEncryptionLevel.entries.lastOrNull { isSupported(context, it, ignoreMemoryLimit) }
-            ?: BackupEncryptionLevel.STANDARD
+        BackupEncryptionLevel.entries.lastOrNull {
+            isSupported(it, ignoreMemoryLimit, maxHeapBytes)
+        } ?: BackupEncryptionLevel.STANDARD
 
     /** Clamps a stored preference to what this phone can actually run. */
     fun clamp(
-        context: Context,
         level: BackupEncryptionLevel,
         ignoreMemoryLimit: Boolean = false
+    ): BackupEncryptionLevel = clamp(level, ignoreMemoryLimit, Runtime.getRuntime().maxMemory())
+
+    internal fun clamp(
+        level: BackupEncryptionLevel,
+        ignoreMemoryLimit: Boolean,
+        maxHeapBytes: Long
     ): BackupEncryptionLevel {
-        val highest = highestSupported(context, ignoreMemoryLimit)
+        val highest = highestSupported(ignoreMemoryLimit, maxHeapBytes)
         return if (level.ordinal > highest.ordinal) highest else level
     }
 }

@@ -203,11 +203,11 @@ object AutoBackupRunner {
         }
 
         val accounts = export.vault.accounts.size
-        // Scheduled backups have their own level. Clamped to this phone's real
-        // RAM unless the developer-mode override is on, so a preference carried
-        // over from a bigger device cannot produce a backup nobody can open.
+        // Scheduled backups have their own level. Clamped to this phone's
+        // usable app heap unless the developer-mode override is on, so a
+        // preference carried over from a bigger device cannot produce a backup
+        // this process would refuse to write.
         val level = BackupEncryptionGate.clamp(
-            app,
             BackupEncryptionLevel.fromId(settings.backupKdfAutoLevel),
             settings.ignoreBackupMemoryLimit
         )

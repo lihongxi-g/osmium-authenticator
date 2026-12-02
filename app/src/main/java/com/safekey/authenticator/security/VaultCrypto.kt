@@ -170,14 +170,14 @@ object VaultCrypto {
         ignoreMemoryLimit: Boolean
     ): String {
         val salt = randomBytes(SALT_BYTES)
-        // Same refusal as the read path: the RAM gate only looks at total
-        // memory, while the JVM heap can be much smaller (256 MB on a phone
-        // with 8 GB). Fail with a message the UI can show instead of an OOM.
-        // The developer-mode override skips this too, by design.
+        // Same budget the settings gate uses. The gate cannot know the exact
+        // payload size, so it allows a fixed 4 MiB on top of the Argon2
+        // matrix; here the real plaintext size is added instead. The
+        // developer-mode override skips both, by design.
         if (!ignoreMemoryLimit) {
             requireHeapForArgon2(
                 level.memoryKib,
-                plaintextJson.toByteArray(Charsets.UTF_8).size * 3
+                plaintextJson.toByteArray(Charsets.UTF_8).size
             )
         }
         val key = deriveArgon2Key(password, salt, level)
@@ -249,15 +249,13 @@ object VaultCrypto {
      * BouncyCastle's Argon2 allocates its whole block matrix on the Java heap.
      * Android caps that heap per app (roughly 128 MB on a 2 GB phone, 256-512 MB
      * otherwise), so a perfectly valid 128 MiB backup would otherwise crash a
-     * low-memory phone with OutOfMemoryError. Refusing early lets the UI say
-     * "not enough memory" instead.
+     * low-memory phone with OutOfMemoryError. The settings gate runs the same
+     * check, so refusing here should only happen for a payload far larger than
+     * the gate assumes.
      */
     private fun requireHeapForArgon2(memoryKib: Int, ciphertextBytes: Int) {
-        // Each 1 KiB block is a long[128] plus an object header: ~1.05 KiB.
-        val blocks = memoryKib.toLong() * 1024L * 105 / 100
-        val needed = blocks + ciphertextBytes.toLong() * 3
         val maxHeap = Runtime.getRuntime().maxMemory()
-        if (needed > maxHeap / 10 * 8) {
+        if (!Argon2HeapBudget.fits(memoryKib, ciphertextBytes, maxHeap)) {
             throw KdfMemoryException(
                 "Argon2 needs $memoryKib KiB; this process can use ${maxHeap / (1024 * 1024)} MiB"
             )

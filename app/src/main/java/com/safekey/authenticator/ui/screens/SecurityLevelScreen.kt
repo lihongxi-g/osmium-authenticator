@@ -59,8 +59,8 @@ fun SecurityLevelScreen(
     val context = LocalContext.current
     val settings by vm.settings.collectAsState()
     val ignore = settings.ignoreBackupMemoryLimit
-    val highest = remember(context, ignore) {
-        BackupEncryptionGate.highestSupported(context, ignore)
+    val highest = remember(ignore) {
+        BackupEncryptionGate.highestSupported(ignore)
     }
     var showMemoryDialog by remember { mutableStateOf(false) }
 
