@@ -50,15 +50,15 @@ The live test page at **https://otp.osmium.im** supports TOTP, HOTP and Steam Gu
 
 ## Download
 
-Latest stable release: **Osmium v2.7.0.1** (`versionCode 981`, one universal APK carrying arm64-v8a, armeabi-v7a, x86 and x86_64 — there is no ABI to pick):
+Latest stable release: **Osmium v2.7.0.2** (`versionCode 982`, one universal APK carrying arm64-v8a, armeabi-v7a, x86 and x86_64 — there is no ABI to pick):
 
 | File | Architectures | Download |
 |---|---|---|
-| `osmium-2.7.0.1.apk` | arm64-v8a, armeabi-v7a, x86, x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.1/osmium-2.7.0.1.apk) |
+| `osmium-2.7.0.2.apk` | arm64-v8a, armeabi-v7a, x86, x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.2/osmium-2.7.0.2.apk) |
 
 Signing certificate SHA-256 fingerprint: `B65BB0131CAA22C45D99EA4E2C3E99B3980EAE0DC5647190F41A2878E6D88412`.
 
-Verify the APK with `SHA256SUMS.txt` on the [GitHub Release page](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.1). See the [release notes](release-notes-v2.7.0.1.md) for changes.
+Verify the APK with `SHA256SUMS.txt` on the [GitHub Release page](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.2). See the [release notes](release-notes-v2.7.0.2.md) for changes.
 
 ### F-Droid
 

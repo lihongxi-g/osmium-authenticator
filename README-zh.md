@@ -50,15 +50,15 @@ Osmium 是一款隐私优先的 Android TOTP/HOTP 验证器。本项目基于 GN
 
 ## 下载
 
-最新正式版：**Osmium v2.7.0.1**（versionCode 981，一个通用包，内含 arm64-v8a、armeabi-v7a、x86 与 x86_64，不用再挑架构）：
+最新正式版：**Osmium v2.7.0.2**（versionCode 982，一个通用包，内含 arm64-v8a、armeabi-v7a、x86 与 x86_64，不用再挑架构）：
 
 | 文件 | 架构 | 下载 |
 |---|---|---|
-| `osmium-2.7.0.1.apk` | arm64-v8a、armeabi-v7a、x86、x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.1/osmium-2.7.0.1.apk) |
+| `osmium-2.7.0.2.apk` | arm64-v8a、armeabi-v7a、x86、x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.2/osmium-2.7.0.2.apk) |
 
 签名证书 SHA-256 指纹：`B65BB0131CAA22C45D99EA4E2C3E99B3980EAE0DC5647190F41A2878E6D88412`。
 
-可用 [GitHub 发布页](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.1)的 `SHA256SUMS.txt` 校验 APK；本版改动见[发布说明](release-notes-v2.7.0.1.md)。
+可用 [GitHub 发布页](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.2)的 `SHA256SUMS.txt` 校验 APK；本版改动见[发布说明](release-notes-v2.7.0.2.md)。
 
 ### F-Droid
 
