@@ -1,0 +1,2 @@
+Fixed: choosing a custom icon now opens the system file picker, so icons can come from any file app instead of only the media picker.
+Fixed: the High encryption level is now offered based on the app's real heap memory, so phones that can open such backups can also create them.
