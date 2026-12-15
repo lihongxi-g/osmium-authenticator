@@ -53,6 +53,7 @@ fun UpdateSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             Spacer(Modifier.height(8.dp))
 

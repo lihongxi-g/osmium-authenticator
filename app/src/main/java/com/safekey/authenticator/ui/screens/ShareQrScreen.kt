@@ -77,7 +77,7 @@ fun ShareQrScreen(
                 contentDescription = stringResource(R.string.share_qr_desc),
                 modifier = Modifier
                     .size(280.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .background(Color.White)
                     .padding(12.dp)
             )

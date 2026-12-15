@@ -52,6 +52,7 @@ import com.safekey.authenticator.security.VaultFormatException
 import com.safekey.authenticator.security.VaultIO
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.DialogBodyText
+import com.safekey.authenticator.ui.components.DialogChoiceRow
 import com.safekey.authenticator.ui.components.LocalNetworkPermissionGate
 import com.safekey.authenticator.ui.components.rememberLocalNetworkPermissionRequest
 import com.safekey.authenticator.ui.components.SimpleTopBar
@@ -622,18 +623,14 @@ fun WebDavScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     pickerFiles.forEach { file ->
-                        TextButton(
+                        DialogChoiceRow(
+                            text = "${file.name}  ·  ${formatBackupDate(file.lastModified)}",
+                            style = MaterialTheme.typography.bodyMedium,
                             onClick = {
                                 showPicker = false
                                 startRestore(file, pendingRestorePassword)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "${file.name}  ·  ${formatBackupDate(file.lastModified)}",
-                                style = MaterialTheme.typography.bodyMedium
-                            )
-                        }
+                            }
+                        )
                     }
                 }
             },

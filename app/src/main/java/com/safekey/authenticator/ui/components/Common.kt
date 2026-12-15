@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -150,7 +152,6 @@ fun SettingRow(
     trailing: (@Composable () -> Unit)? = null
 ) {
     Card(
-        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -163,7 +164,7 @@ fun SettingRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             leading = {
                 Icon(
                     imageVector = icon,
@@ -174,7 +175,7 @@ fun SettingRow(
             },
             trailing = trailing
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
@@ -183,7 +184,7 @@ fun SettingRow(
                 if (description != null) {
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -284,6 +285,34 @@ fun SettingLinkRow(
             text = value,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/**
+ * One left-aligned option inside a dialog's text slot. A plain filled-width
+ * TextButton centres its label, which made picker dialogs look misaligned
+ * against the left-aligned title and description; this fills the width and
+ * pins the label to the slot's start instead.
+ */
+@Composable
+fun DialogChoiceRow(
+    text: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    style: TextStyle = MaterialTheme.typography.bodyLarge
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)
+    ) {
+        Text(
+            text = text,
+            style = style,
+            textAlign = TextAlign.Start,
+            modifier = Modifier.weight(1f)
         )
     }
 }

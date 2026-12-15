@@ -420,13 +420,6 @@
     <string name="auto_backup_overdue_hint">예약 백업이 기한을 넘겼지만 실행되지 않았습니다: 시스템 설정에서 이 앱의 «자동 시작»과 «백그라운드 활동 완전 허용»을 켜고, 시스템의 «절전 대기 최적화»를 끄세요.</string>
     <string name="auto_backup_never_run">아직 백업 없음</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
-    <string name="auto_backup_next_run_label">다음 백업</string>
-    <string name="auto_backup_last_backup_label">지난 백업</string>
-    <string name="auto_backup_last_attempt_label">마지막 시도</string>
-    <string name="auto_backup_status_success">성공</string>
-    <string name="auto_backup_status_failed">실패: %1$s</string>
-    <string name="auto_backup_status_unfinished">미완료</string>
-    <string name="auto_backup_timezone_note">시간대: %1$s</string>
     <string name="auto_backup_run_now">지금 백업</string>
     <string name="auto_backup_started">백업 시작됨</string>
     <string name="auto_backup_running">백업 중…</string>

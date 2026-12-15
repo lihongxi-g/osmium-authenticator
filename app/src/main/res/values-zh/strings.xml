@@ -436,13 +436,6 @@
     <string name="auto_backup_overdue_hint">定时备份已逾期未执行：请在系统设置中允许本应用「自启动」与「完全允许后台行为」，并关闭「睡眠待机优化」这类省电策略。</string>
     <string name="auto_backup_never_run">尚未执行过备份</string>
     <string name="auto_backup_tz_label">（%1$s）</string>
-    <string name="auto_backup_next_run_label">下次备份</string>
-    <string name="auto_backup_last_backup_label">上次备份</string>
-    <string name="auto_backup_last_attempt_label">上次尝试</string>
-    <string name="auto_backup_status_success">成功</string>
-    <string name="auto_backup_status_failed">失败：%1$s</string>
-    <string name="auto_backup_status_unfinished">未完成</string>
-    <string name="auto_backup_timezone_note">时间按 %1$s</string>
     <string name="auto_backup_run_now">立即备份</string>
     <string name="auto_backup_started">备份已开始</string>
     <string name="auto_backup_running">备份中…</string>

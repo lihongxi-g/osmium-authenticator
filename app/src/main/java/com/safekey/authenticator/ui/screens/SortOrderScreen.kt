@@ -44,6 +44,7 @@ fun SortOrderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             SortOption(
                 title = stringResource(R.string.sort_random),

@@ -23,17 +23,16 @@ import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.data.AppSettings
 
 /**
- * Card/container shape scale (Material 3, tuned down from the oversized
- * defaults). Cards use 12dp (the M3 medium token), small containers 8dp, and
- * dialogs/FABs stop at 16dp. Buttons and search fields keep their own pill
- * tokens.
+ * M3 shape scale. Standard tokens stay at their Material defaults (cards were
+ * never asked to change); only dialogs — the "popup cards" — use the smaller
+ * medium 12dp corner instead of M3's 28dp extraLarge.
  */
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(4.dp),
     small = RoundedCornerShape(8.dp),
     medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(12.dp)
 )
 
 // Fallback palette (no Dynamic Color support, i.e. Android < 12):

@@ -96,6 +96,7 @@ fun AppearanceSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             if ("theme" !in hiddenFeatures) SettingRow(
                 icon = if (settings.themeMode == AppSettings.THEME_DARK) AppIcons.DarkMode else AppIcons.LightMode,
@@ -256,6 +257,7 @@ fun FontFamilySettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             if (isChineseUi(context)) {
                 FontUnavailableNotice(onOpenLanguage = { vm.nav.push(Screen.LanguageSettings) })
@@ -563,6 +565,7 @@ fun ThemeSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             SettingsChoiceRow(
                 title = stringResource(R.string.theme_system),
@@ -620,6 +623,7 @@ fun LanguageSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             LANGUAGE_CHOICES.forEach { (tag, labelRes) ->
                 SettingsChoiceRow(
@@ -664,6 +668,7 @@ fun FontSizeSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             SettingRow(
                 icon = AppIcons.FormatSize,
@@ -810,6 +815,7 @@ fun HapticSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             SettingRow(
                 icon = AppIcons.Vibration,

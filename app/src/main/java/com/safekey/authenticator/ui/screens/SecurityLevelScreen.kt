@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
@@ -220,27 +219,13 @@ private fun LevelSection(
                 steps = (highest.ordinal - 1).coerceAtLeast(0),
                 modifier = Modifier.fillMaxWidth()
             )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Slider thumb centres sit ~10dp inside each track end;
-                    // equal-weight cells keep the middle label under the
-                    // middle stop instead of drifting with label widths.
-                    .padding(horizontal = 10.dp)
-            ) {
-                val levels = BackupEncryptionLevel.entries.take(highest.ordinal + 1)
-                levels.forEachIndexed { index, level ->
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                BackupEncryptionLevel.entries.take(highest.ordinal + 1).forEach { level ->
                     Text(
                         text = backupLevelName(level),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (level == selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = when (index) {
-                            0 -> TextAlign.Start
-                            levels.lastIndex -> TextAlign.End
-                            else -> TextAlign.Center
-                        },
-                        modifier = Modifier.weight(1f)
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }

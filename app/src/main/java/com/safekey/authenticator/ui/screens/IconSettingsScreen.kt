@@ -76,6 +76,7 @@ fun IconSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(horizontal = 8.dp)
         ) {
             SettingRow(
                 icon = AppIcons.ImageIcon,

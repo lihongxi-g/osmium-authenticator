@@ -829,18 +829,21 @@ private fun VerifyOptionRow(icon: ImageVector, label: String, onClick: () -> Uni
 
 @Composable
 private fun <T> ThemeOption(label: String, value: T, selected: T, onSelect: (T) -> Unit) {
+    // Text starts at the dialog slot's left edge (same as the title); the
+    // radio sits at the trailing end instead of pushing the label 48dp right.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .clickable { onSelect(value) }
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected == value, onClick = { onSelect(value) })
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 8.dp)
+            modifier = Modifier.weight(1f)
         )
+        RadioButton(selected = selected == value, onClick = null)
     }
 }
