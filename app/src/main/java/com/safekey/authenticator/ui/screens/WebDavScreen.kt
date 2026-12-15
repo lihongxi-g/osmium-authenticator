@@ -46,7 +46,6 @@ import com.safekey.authenticator.network.LocalNetworkPermissionException
 import com.safekey.authenticator.network.WebDavClient
 import com.safekey.authenticator.network.WebDavException
 import com.safekey.authenticator.network.WebDavFile
-import com.safekey.authenticator.security.BackupEncryptionGate
 import com.safekey.authenticator.security.BackupEncryptionLevel
 import com.safekey.authenticator.security.KdfMemoryException
 import com.safekey.authenticator.security.VaultFormatException
@@ -83,11 +82,8 @@ fun WebDavScreen(
     val savedConfig by vm.webDavConfig.collectAsState()
     val settings by vm.settings.collectAsState()
     // WebDAV has its own level (Settings → Security); restoring always
-    // follows the parameters stored in the file.
-    val securityLevel = BackupEncryptionGate.clamp(
-        BackupEncryptionLevel.fromId(settings.backupKdfWebDavLevel),
-        settings.ignoreBackupMemoryLimit
-    )
+    // follows the parameters stored in the file. Any level may be chosen.
+    val securityLevel = BackupEncryptionLevel.fromId(settings.backupKdfWebDavLevel)
 
     // The form fields use rememberSaveable, not remember: with "verify on
     // open" enabled (the default) going to the background locks the app, and
@@ -265,8 +261,7 @@ fun WebDavScreen(
                 VaultIO.encrypt(
                     export.vault,
                     exportPassword.toCharArray(),
-                    securityLevel,
-                    settings.ignoreBackupMemoryLimit
+                    securityLevel
                 )
             }
             try {
@@ -298,8 +293,7 @@ fun WebDavScreen(
             val vault = withContext(Dispatchers.Default) {
                 VaultIO.decrypt(
                     bytes,
-                    exportPassword.toCharArray(),
-                    settings.ignoreBackupMemoryLimit
+                    exportPassword.toCharArray()
                 )
             }
             restoreVault = vault

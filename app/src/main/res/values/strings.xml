@@ -438,6 +438,13 @@
     <string name="auto_backup_overdue_hint">The scheduled backup is overdue and was not executed: allow \"Auto-start\" and \"Allow full background activity\" for Osmium, and turn off the system\'s sleep-standby battery optimization.</string>
     <string name="auto_backup_never_run">No backups yet</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
+    <string name="auto_backup_next_run_label">Next backup</string>
+    <string name="auto_backup_last_backup_label">Last backup</string>
+    <string name="auto_backup_last_attempt_label">Last attempt</string>
+    <string name="auto_backup_status_success">Success</string>
+    <string name="auto_backup_status_failed">Failed: %1$s</string>
+    <string name="auto_backup_status_unfinished">Not completed</string>
+    <string name="auto_backup_timezone_note">Time zone: %1$s</string>
     <string name="auto_backup_run_now">Back up now</string>
     <string name="auto_backup_started">Backup started</string>
     <string name="auto_backup_running">Backing up…</string>
@@ -757,6 +764,7 @@
     <string name="security_level_webdav">WebDAV backup</string>
     <string name="security_level_autobackup">Scheduled backup</string>
     <string name="security_level_memory_link">Tap to see this device’s live memory use</string>
+    <string name="security_level_memory_warning">Higher levels reserve a lot of memory. On a phone with limited free memory, backup or restore can fail or the app may close. Choose carefully.</string>
     <string name="security_level_locked">This phone does not have enough RAM for the stronger levels.</string>
     <string name="security_level_desc">Encryption strength for exports and backups</string>
     <string name="memory_dialog_title">Memory use</string>

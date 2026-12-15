@@ -21,6 +21,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -42,10 +44,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -127,14 +131,24 @@ fun AutoBackupScreen(
     var showPasswordDialog by remember { mutableStateOf(false) }
     var pendingEnableAfterPassword by remember { mutableStateOf(false) }
 
-    // React to every schedule-affecting setting change.
+    // Arm a schedule on entry without replacing a run that is already in
+    // flight. Only a real change to the schedule (the user moved the time,
+    // interval or switch) is allowed to reschedule with REPLACE; the old
+    // unconditional call cancelled an in-flight worker the moment this page
+    // was opened, leaving its attempt marker behind as a phantom "未完成".
+    var scheduleArmed by remember { mutableStateOf(false) }
     LaunchedEffect(
         settings.autoBackupEnabled,
         settings.autoBackupHour,
         settings.autoBackupMinute,
         settings.autoBackupIntervalDays
     ) {
-        AutoBackupScheduler.schedule(context, settings)
+        if (scheduleArmed) {
+            AutoBackupScheduler.schedule(context, settings)
+        } else {
+            scheduleArmed = true
+            AutoBackupScheduler.ensureScheduled(context, settings)
+        }
     }
 
     // Android 8/9 needs WRITE_EXTERNAL_STORAGE for the public folder.
@@ -250,11 +264,10 @@ fun AutoBackupScreen(
         backupOutcome?.let { vm.showToast(outcomeText(it)) }
     }
 
-    fun formatWithTz(millis: Long): String {
+    fun formatDateTime(millis: Long): String {
         val fmt = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
         fmt.timeZone = TimeZone.getTimeZone(ZoneId.systemDefault())
-        return fmt.format(Date(millis)) + " " +
-            context.getString(R.string.auto_backup_tz_label, AutoBackupScheduler.zoneLabel())
+        return fmt.format(Date(millis))
     }
 
     // ---- background-activity status (battery optimization exemption)
@@ -343,7 +356,7 @@ fun AutoBackupScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(start = 20.dp, top = 12.dp)
+                modifier = Modifier.padding(start = 16.dp, top = 12.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(6.dp),
@@ -361,13 +374,13 @@ fun AutoBackupScreen(
                 text = stringResource(R.string.auto_backup_permission_warning),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp)
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
             )
 
             AdaptiveTrailingRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 6.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp),
                 trailing = {
                     if (!bgAllowed) {
                         TextButton(onClick = { requestBackgroundActivity() }) {
@@ -534,65 +547,112 @@ fun AutoBackupScreen(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .clickable { BackupNotifier.openNotificationSettings(context) }
-                            .padding(horizontal = 20.dp, vertical = 4.dp)
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
                     )
                 }
 
-                // ---- status block
+                // ---- status block: one aligned card, one latest result line.
+                // Time zone is shown once under the rows instead of inside
+                // every sentence; repeating "(Asia/Singapore)" made each
+                // translation wrap at a different point and look misaligned.
 
-                nextRun?.let { millis ->
-                    Text(
-                        text = stringResource(R.string.auto_backup_next_run, formatWithTz(millis)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
-                    )
-                }
+                val failedReason = if (settings.autoBackupLastError == "LOCAL_NETWORK_PERMISSION")
+                    stringResource(R.string.local_network_permission_desc)
+                else settings.autoBackupLastError
 
-                Text(
-                    text = if (settings.autoBackupLastTime == 0L) {
-                        stringResource(R.string.auto_backup_never_run)
-                    } else if (settings.autoBackupLastError.isEmpty()) {
-                        stringResource(
-                            R.string.auto_backup_last_success,
-                            formatWithTz(settings.autoBackupLastTime)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape = MaterialTheme.shapes.medium,
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        nextRun?.let { millis ->
+                            BackupStatusRow(
+                                label = stringResource(R.string.auto_backup_next_run_label),
+                                value = formatDateTime(millis),
+                                valueColor = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        if (settings.autoBackupPending) {
+                            val state = if (backupRunning) {
+                                stringResource(R.string.auto_backup_running)
+                            } else {
+                                stringResource(R.string.auto_backup_status_unfinished)
+                            }
+                            BackupStatusRow(
+                                label = stringResource(R.string.auto_backup_last_attempt_label),
+                                value = formatDateTime(settings.autoBackupLastAttempt) + " · " + state,
+                                valueColor = if (backupRunning) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error
+                            )
+                        } else if (settings.autoBackupLastTime == 0L) {
+                            Text(
+                                text = stringResource(R.string.auto_backup_never_run),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            val state = if (settings.autoBackupLastError.isEmpty()) {
+                                stringResource(R.string.auto_backup_status_success)
+                            } else {
+                                stringResource(R.string.auto_backup_status_failed, failedReason)
+                            }
+                            BackupStatusRow(
+                                label = stringResource(R.string.auto_backup_last_backup_label),
+                                value = formatDateTime(settings.autoBackupLastTime) + " · " + state,
+                                valueColor = if (settings.autoBackupLastError.isNotEmpty())
+                                    MaterialTheme.colorScheme.error
+                                else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Text(
+                            text = stringResource(
+                                R.string.auto_backup_timezone_note,
+                                AutoBackupScheduler.zoneLabel()
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    } else {
-                        stringResource(
-                            R.string.auto_backup_last_failed,
-                            formatWithTz(settings.autoBackupLastTime),
-                            if (settings.autoBackupLastError == "LOCAL_NETWORK_PERMISSION")
-                                stringResource(R.string.local_network_permission_desc)
-                            else settings.autoBackupLastError
-                        )
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    // A failed run states its reason in the error colour: the
-                    // whole point of this line is that it cannot be overlooked.
-                    color = if (settings.autoBackupLastError.isNotEmpty())
-                        MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
-                )
 
-                // A run that started and never produced a result (process
-                // killed mid-run) shows up here — the difference between "the
-                // scheduler never fired" and "the run died half way".
-                if (settings.autoBackupLastAttempt > settings.autoBackupLastTime) {
-                    Text(
-                        text = stringResource(
-                            R.string.auto_backup_last_attempt,
-                            formatWithTz(settings.autoBackupLastAttempt)
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
-                    )
+                        if (settings.autoBackupTarget == AppSettings.AUTO_BACKUP_TARGET_LOCAL) {
+                            Text(
+                                text = stringResource(R.string.auto_backup_local_dir_desc),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (needsLegacyPermission() && !hasLegacyPermission()) {
+                                Text(
+                                    text = stringResource(R.string.auto_backup_local_permission_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier
+                                        .clickable {
+                                            permissionLauncher.launch(
+                                                Manifest.permission.WRITE_EXTERNAL_STORAGE
+                                            )
+                                        }
+                                        .padding(vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // The schedule is overdue: the system has not executed the
                 // scheduled run. Say so instead of looking like a silent no-op.
-                val lastSignal = maxOf(settings.autoBackupLastTime, settings.autoBackupLastAttempt)
+                val lastSignal = if (settings.autoBackupPending)
+                    maxOf(settings.autoBackupLastTime, settings.autoBackupLastAttempt)
+                else settings.autoBackupLastTime
                 // Success-only semantics: this line means "the schedule has not
                 // produced a backup yet", not "the last attempt failed" (that
                 // reason is shown right above it).
@@ -610,31 +670,8 @@ fun AutoBackupScreen(
                         text = stringResource(R.string.auto_backup_overdue_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                     )
-                }
-
-                if (settings.autoBackupTarget == AppSettings.AUTO_BACKUP_TARGET_LOCAL) {
-                    Text(
-                        text = stringResource(R.string.auto_backup_local_dir_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
-                    )
-                    if (needsLegacyPermission() && !hasLegacyPermission()) {
-                        Text(
-                            text = stringResource(R.string.auto_backup_local_permission_desc),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier
-                                .clickable {
-                                    permissionLauncher.launch(
-                                        Manifest.permission.WRITE_EXTERNAL_STORAGE
-                                    )
-                                }
-                                .padding(horizontal = 20.dp, vertical = 4.dp)
-                        )
-                    }
                 }
 
                 if (settings.autoBackupLastError == "LOCAL_NETWORK_PERMISSION") {
@@ -661,7 +698,7 @@ fun AutoBackupScreen(
                         color = if (outcome is AutoBackupRunner.Outcome.Success)
                             MaterialTheme.colorScheme.tertiary
                         else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                     )
                 }
             }
@@ -817,6 +854,36 @@ fun AutoBackupScreen(
                     continueEnable()
                 }
             }
+        )
+    }
+}
+
+// ------------------------------------------------------------------ status card
+
+/** Label on the left, value right-aligned in a fixed second column. */
+@Composable
+private fun BackupStatusRow(
+    label: String,
+    value: String,
+    valueColor: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.36f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = valueColor,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.64f)
         )
     }
 }

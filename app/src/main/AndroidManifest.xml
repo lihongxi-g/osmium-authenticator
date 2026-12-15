@@ -55,6 +55,14 @@
         <package android:name="com.alephzain.framaroot" />
         <package android:name="com.geohot.towelroot" />
         <package android:name="de.robv.android.xposed.installer" />
+        <!-- Native DocumentsUI (AOSP / Google) for the account-icon picker. -->
+        <package android:name="com.android.documentsui" />
+        <package android:name="com.google.android.documentsui" />
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT" />
+            <category android:name="android.intent.category.OPENABLE" />
+            <data android:mimeType="*/*" />
+        </intent>
     </queries>
 
     <uses-feature

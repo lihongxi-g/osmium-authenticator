@@ -50,11 +50,10 @@ object VaultIO {
     fun encrypt(
         vault: VaultFile,
         password: CharArray,
-        level: BackupEncryptionLevel = BackupEncryptionLevel.STANDARD,
-        ignoreMemoryLimit: Boolean = false
+        level: BackupEncryptionLevel = BackupEncryptionLevel.STANDARD
     ): String {
         val plain = json.encodeToString(vault)
-        return VaultCrypto.encrypt(plain, password, level, ignoreMemoryLimit)
+        return VaultCrypto.encrypt(plain, password, level)
     }
 
     /**
@@ -145,14 +144,13 @@ object VaultIO {
     @JvmOverloads
     fun decrypt(
         payload: ByteArray,
-        password: CharArray,
-        ignoreMemoryLimit: Boolean = false
+        password: CharArray
     ): VaultFile {
         if (payload.size > MAX_PAYLOAD_BYTES) {
             throw VaultFormatException(wrongPassword = false)
         }
         val plainJson = try {
-            VaultCrypto.decrypt(String(payload, Charsets.UTF_8), password, ignoreMemoryLimit)
+            VaultCrypto.decrypt(String(payload, Charsets.UTF_8), password)
         } catch (e: UnsupportedKdfException) {
             throw VaultFormatException(wrongPassword = false, needsNewerApp = true, cause = e)
         } catch (e: KdfMemoryException) {

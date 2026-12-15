@@ -5,8 +5,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -60,6 +58,7 @@ import com.safekey.authenticator.icons.InstalledIconPack
 import com.safekey.authenticator.icons.PackIcon
 import com.safekey.authenticator.icons.iconPackDisplayNames
 import com.safekey.authenticator.ui.components.AppIcons
+import com.safekey.authenticator.ui.components.OpenNativeDocument
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.navigation.Screen
 import java.io.ByteArrayOutputStream
@@ -116,18 +115,12 @@ fun IconPickerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Two explicit entries. GET_CONTENT is not used: on current Android the
-    // system rewrites an image/* GET_CONTENT request into the photo picker,
-    // which only lists MediaStore media, so SVG files never appear there.
-    // SAF (OpenDocument) is never rewritten and can reach any file.
-    val photoPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) vm.nav.push(Screen.IconCrop(accountId, uri.toString()))
-    }
-
+    // One explicit entry: the native DocumentsUI picker, not the photo picker
+    // (which only lists MediaStore images and hides SVG) and not the OEM file
+    // manager that an implicit ACTION_OPEN_DOCUMENT often resolves to. The
+    // contract picks DocumentsUI directly where it exists.
     val filePicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
+        OpenNativeDocument()
     ) { uri ->
         if (uri != null) {
             scope.launch {
@@ -256,22 +249,11 @@ fun IconPickerScreen(
                         }
                     )
                 }
-                item(key = "__photos__") {
-                    GlyphTile(
-                        label = stringResource(R.string.icon_custom_pick),
-                        vector = AppIcons.ImageIcon,
-                        onClick = {
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                    )
-                }
                 item(key = "__file__") {
                     GlyphTile(
                         label = stringResource(R.string.icon_custom_pick_file),
                         vector = AppIcons.FileUpload,
-                        onClick = { filePicker.launch(arrayOf("*/*")) }
+                        onClick = { filePicker.launch(Unit) }
                     )
                 }
                 items(icons, key = { it.key }) { picked ->

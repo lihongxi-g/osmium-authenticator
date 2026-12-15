@@ -420,6 +420,13 @@
     <string name="auto_backup_overdue_hint">定時バックアップが期限を過ぎても実行されていません：システム設定で本アプリの「自動起動」と「バックグラウンド動作を完全に許可」を有効にし、システムの「スリープ時の省電力最適化」をオフにしてください。</string>
     <string name="auto_backup_never_run">まだバックアップはありません</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
+    <string name="auto_backup_next_run_label">次回バックアップ</string>
+    <string name="auto_backup_last_backup_label">前回バックアップ</string>
+    <string name="auto_backup_last_attempt_label">前回の試行</string>
+    <string name="auto_backup_status_success">成功</string>
+    <string name="auto_backup_status_failed">失敗：%1$s</string>
+    <string name="auto_backup_status_unfinished">未完了</string>
+    <string name="auto_backup_timezone_note">タイムゾーン：%1$s</string>
     <string name="auto_backup_run_now">今すぐバックアップ</string>
     <string name="auto_backup_started">バックアップを開始しました</string>
     <string name="auto_backup_running">バックアップ中…</string>
@@ -740,6 +747,7 @@
     <string name="security_level_webdav">WebDAV バックアップ</string>
     <string name="security_level_autobackup">自動バックアップ</string>
     <string name="security_level_memory_link">タップして端末のメモリ使用状況を表示</string>
+    <string name="security_level_memory_warning">高いレベルは多くのメモリを使用します。空きメモリが少ないと、バックアップや復元に失敗したり、アプリが終了したりする場合があります。慎重に選択してください。</string>
     <string name="security_level_locked">この端末は上位レベルに必要な RAM が足りません。</string>
     <string name="security_level_desc">書き出しとバックアップの暗号化強度</string>
     <string name="memory_dialog_title">メモリ使用状況</string>

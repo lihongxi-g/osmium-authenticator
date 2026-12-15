@@ -1,7 +1,6 @@
 package com.safekey.authenticator.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,6 +31,7 @@ import com.safekey.authenticator.R
 import com.safekey.authenticator.icons.InstalledIconPack
 import com.safekey.authenticator.icons.iconPackDisplayNames
 import com.safekey.authenticator.ui.components.AppIcons
+import com.safekey.authenticator.ui.components.OpenNativeDocument
 import com.safekey.authenticator.ui.components.SectionHeader
 import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
@@ -55,7 +55,7 @@ fun IconSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     var importing by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<InstalledIconPack?>(null) }
 
-    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val importer = rememberLauncherForActivityResult(OpenNativeDocument()) { uri ->
         if (uri != null) {
             importing = true
             vm.installIconPack(uri) { ok, error ->
@@ -76,7 +76,6 @@ fun IconSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
-                .padding(horizontal = 8.dp)
         ) {
             SettingRow(
                 icon = AppIcons.ImageIcon,
@@ -117,7 +116,7 @@ fun IconSettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 icon = AppIcons.Add,
                 title = stringResource(R.string.icon_pack_import),
                 description = stringResource(R.string.icon_pack_import_desc),
-                onClick = { if (!importing) importer.launch(arrayOf("*/*")) }
+                onClick = { if (!importing) importer.launch(Unit) }
             )
 
             if (importing) {

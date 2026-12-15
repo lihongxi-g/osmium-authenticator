@@ -420,6 +420,13 @@
     <string name="auto_backup_overdue_hint">Запланированное резервное копирование просрочено и не выполнено: разрешите приложению «автозапуск» и «полную фоновую активность», а также отключите оптимизацию энергосбережения в режиме сна.</string>
     <string name="auto_backup_never_run">Копий ещё не было</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
+    <string name="auto_backup_next_run_label">Следующая копия</string>
+    <string name="auto_backup_last_backup_label">Последняя копия</string>
+    <string name="auto_backup_last_attempt_label">Последняя попытка</string>
+    <string name="auto_backup_status_success">Успешно</string>
+    <string name="auto_backup_status_failed">Ошибка: %1$s</string>
+    <string name="auto_backup_status_unfinished">Не завершено</string>
+    <string name="auto_backup_timezone_note">Часовой пояс: %1$s</string>
     <string name="auto_backup_run_now">Скопировать сейчас</string>
     <string name="auto_backup_started">Копирование начато</string>
     <string name="auto_backup_running">Идёт резервное копирование…</string>
@@ -740,6 +747,7 @@
     <string name="security_level_webdav">Резервная копия WebDAV</string>
     <string name="security_level_autobackup">Автоматическая копия</string>
     <string name="security_level_memory_link">Нажмите, чтобы увидеть использование памяти</string>
+    <string name="security_level_memory_warning">Высокие уровни занимают много оперативной памяти. При нехватке памяти резервное копирование или восстановление может завершиться ошибкой, а приложение — закрыться. Выбирайте осторожно.</string>
     <string name="security_level_locked">На этом телефоне недостаточно ОЗУ для повышенных уровней.</string>
     <string name="security_level_desc">Стойкость шифрования экспорта и копий</string>
     <string name="memory_dialog_title">Использование памяти</string>

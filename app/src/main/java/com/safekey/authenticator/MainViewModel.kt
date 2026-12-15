@@ -348,11 +348,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { settingsRepo.setBackupAutoLevel(level) }
     }
 
-    /** Developer-mode override; only reachable after the disclaimer. */
-    fun setIgnoreBackupMemoryLimit(ignore: Boolean) {
-        viewModelScope.launch { settingsRepo.setIgnoreBackupMemoryLimit(ignore) }
-    }
-
     fun setDevHiddenFeatures(ids: Set<String>) {
         viewModelScope.launch { settingsRepo.setDevHiddenFeatures(ids) }
     }
@@ -372,9 +367,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             settingsRepo.setDevModeEnabled(false)
             settingsRepo.setDevDisableRootSecurity(false)
             settingsRepo.setDevPlaintextExport(false)
-            // The memory override weakens a safety check; it must not outlive
-            // developer mode either.
-            settingsRepo.setIgnoreBackupMemoryLimit(false)
         }
     }
 

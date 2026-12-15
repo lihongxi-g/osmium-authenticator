@@ -41,7 +41,6 @@ import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.model.VaultFile
 import com.safekey.authenticator.repository.ImportPlan
-import com.safekey.authenticator.security.BackupEncryptionGate
 import com.safekey.authenticator.security.BackupEncryptionLevel
 import com.safekey.authenticator.security.KdfMemoryException
 import com.safekey.authenticator.security.VaultFormatException
@@ -62,12 +61,9 @@ fun ExportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     val dev = DevStrings.forContext(context)
     val plaintextMode = settings.devPlaintextExport
     // Strength for this export, from Settings → Security. Restoring always
-    // follows the file; the saved value is clamped to what this phone can run
-    // unless the developer-mode override is on.
-    val securityLevel = BackupEncryptionGate.clamp(
-        BackupEncryptionLevel.fromId(settings.backupKdfExportLevel),
-        settings.ignoreBackupMemoryLimit
-    )
+    // follows the file; the user may choose any level (the settings page
+    // shows the memory risk) and a real OOM is reported as an export error.
+    val securityLevel = BackupEncryptionLevel.fromId(settings.backupKdfExportLevel)
     var password by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -126,8 +122,7 @@ fun ExportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
                                 VaultIO.encrypt(
                                     export.vault,
                                     password.toCharArray(),
-                                    securityLevel,
-                                    settings.ignoreBackupMemoryLimit
+                                    securityLevel
                                 )
                             }
                         }
@@ -172,8 +167,7 @@ fun ImportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
                     if (plaintextImport) VaultIO.decodePlain(payload)
                     else VaultIO.decrypt(
                         payload,
-                        password.toCharArray(),
-                        settings.ignoreBackupMemoryLimit
+                        password.toCharArray()
                     )
                 }
                 error = null

@@ -4,9 +4,9 @@ package com.safekey.authenticator.security
  * Encryption strength for a *new* portable backup.
  *
  * The level only decides how the file is written; reading a backup always
- * follows the parameters stored inside that file, so a backup made on a
- * high-memory phone restores on any phone whose app heap is large enough to
- * run the KDF (see [Argon2HeapBudget]).
+ * follows the parameters stored inside that file. All levels are selectable
+ * on every phone — the settings page warns that a high-memory level can fail
+ * on a tight heap, and the crypto path reports a real allocation failure.
  *
  * [memoryKib] is KiB, not KB and not MiB — Argon2's m parameter is counted in
  * 1 KiB blocks. 64 MiB is therefore 65536.

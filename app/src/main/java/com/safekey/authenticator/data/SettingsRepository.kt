@@ -99,6 +99,12 @@ data class AppSettings(
     val autoBackupLastError: String = "",
     /** When a run last *started* (survives a run that dies without a result). */
     val autoBackupLastAttempt: Long = 0L,
+    /**
+     * A run has started and has not written a result yet. Cleared in the same
+     * edit that stores the result, so a completed run can never leave a stale
+     * "未完成" line next to its own success/failure.
+     */
+    val autoBackupPending: Boolean = false,
     /** Send a notification when an unattended backup finishes. */
     val autoBackupNotify: Boolean = true,
     /**
@@ -130,12 +136,6 @@ data class AppSettings(
     val backupKdfExportLevel: String = BackupEncryptionLevel.MEDIUM.id,
     val backupKdfWebDavLevel: String = BackupEncryptionLevel.MEDIUM.id,
     val backupKdfAutoLevel: String = BackupEncryptionLevel.MEDIUM.id,
-    /**
-     * Developer-mode override: ignore both the per-device RAM gate and the
-     * heap headroom check for Argon2. Accepted only after the disclaimer, and
-     * it can turn a backup write into an OutOfMemoryError.
-     */
-    val ignoreBackupMemoryLimit: Boolean = false,
     val autoCheckUpdates: Boolean = false,
     /**
      * Also look at pre-releases (beta / preview builds). Off by default: a
@@ -410,6 +410,7 @@ class SettingsRepository(
         val AUTO_BACKUP_LAST_TIME = longPreferencesKey("auto_backup_last_time")
         val AUTO_BACKUP_LAST_ERROR = stringPreferencesKey("auto_backup_last_error")
         val AUTO_BACKUP_LAST_ATTEMPT = longPreferencesKey("auto_backup_last_attempt")
+        val AUTO_BACKUP_PENDING = booleanPreferencesKey("auto_backup_pending")
         val AUTO_BACKUP_NOTIFY = booleanPreferencesKey("auto_backup_notify")
         val AUTO_BACKUP_CONFIG_CHANGED = longPreferencesKey("auto_backup_config_changed")
         val AUTO_BACKUP_NOTIFY_AUTH = booleanPreferencesKey("auto_backup_notify_auth")
@@ -431,7 +432,6 @@ class SettingsRepository(
         val BACKUP_KDF_EXPORT = stringPreferencesKey("backup_kdf_export_level")
         val BACKUP_KDF_WEBDAV = stringPreferencesKey("backup_kdf_webdav_level")
         val BACKUP_KDF_AUTO = stringPreferencesKey("backup_kdf_auto_level")
-        val IGNORE_BACKUP_MEMORY = booleanPreferencesKey("backup_ignore_memory_limit")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { prefs ->
@@ -476,6 +476,7 @@ class SettingsRepository(
             autoBackupLastTime = prefs[Keys.AUTO_BACKUP_LAST_TIME] ?: 0L,
             autoBackupLastError = prefs[Keys.AUTO_BACKUP_LAST_ERROR] ?: "",
             autoBackupLastAttempt = prefs[Keys.AUTO_BACKUP_LAST_ATTEMPT] ?: 0L,
+            autoBackupPending = prefs[Keys.AUTO_BACKUP_PENDING] ?: false,
             autoBackupNotify = prefs[Keys.AUTO_BACKUP_NOTIFY] ?: true,
             autoBackupConfigChangedAt = prefs[Keys.AUTO_BACKUP_CONFIG_CHANGED] ?: 0L,
             autoBackupNotifyRequireAuth = prefs[Keys.AUTO_BACKUP_NOTIFY_AUTH] ?: true,
@@ -500,7 +501,6 @@ class SettingsRepository(
             backupKdfAutoLevel = BackupEncryptionLevel.fromId(
                 prefs[Keys.BACKUP_KDF_AUTO] ?: prefs[Keys.BACKUP_KDF_LEVEL]
             ).id,
-            ignoreBackupMemoryLimit = prefs[Keys.IGNORE_BACKUP_MEMORY] ?: false,
             welcomeShownVersion = prefs[Keys.WELCOME_SHOWN_VERSION] ?: "",
             // Anything that arrived from DataStore is, by definition, loaded.
             loaded = true
@@ -699,7 +699,10 @@ class SettingsRepository(
 
     /** Mark that a run is starting, before any work happens. */
     suspend fun setAutoBackupAttempt(time: Long) {
-        context.dataStore.edit { it[Keys.AUTO_BACKUP_LAST_ATTEMPT] = time }
+        context.dataStore.edit {
+            it[Keys.AUTO_BACKUP_LAST_ATTEMPT] = time
+            it[Keys.AUTO_BACKUP_PENDING] = true
+        }
     }
 
     /** Result of the last auto-backup run: empty error = success. */
@@ -707,6 +710,9 @@ class SettingsRepository(
         context.dataStore.edit {
             it[Keys.AUTO_BACKUP_LAST_TIME] = time
             it[Keys.AUTO_BACKUP_LAST_ERROR] = error
+            // A result settles the attempt marker atomically: success/failure
+            // and "未完成" must never be visible at the same time.
+            it[Keys.AUTO_BACKUP_PENDING] = false
         }
     }
 
@@ -788,10 +794,6 @@ class SettingsRepository(
 
     suspend fun setBackupAutoLevel(level: String) {
         context.dataStore.edit { it[Keys.BACKUP_KDF_AUTO] = level }
-    }
-
-    suspend fun setIgnoreBackupMemoryLimit(ignore: Boolean) {
-        context.dataStore.edit { it[Keys.IGNORE_BACKUP_MEMORY] = ignore }
     }
 
     suspend fun setDevDetailedLogging(enabled: Boolean) {

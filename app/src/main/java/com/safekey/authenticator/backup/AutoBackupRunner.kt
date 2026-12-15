@@ -17,7 +17,6 @@ import com.safekey.authenticator.notify.BackupNotifier
 import com.safekey.authenticator.security.AppLog
 import com.safekey.authenticator.security.PinManager
 import com.safekey.authenticator.security.RootState
-import com.safekey.authenticator.security.BackupEncryptionGate
 import com.safekey.authenticator.security.BackupEncryptionLevel
 import com.safekey.authenticator.security.VaultIO
 import kotlinx.coroutines.flow.first
@@ -81,7 +80,15 @@ object AutoBackupRunner {
      * Run one backup and persist the result for the UI. Expected failures come
      * back as [Outcome.Skipped]/[Outcome.Failed]; only cancellation is thrown.
      */
-    suspend fun runAndRecord(app: SafeKeyApp, notify: Boolean = false): Outcome = lock.withLock {
+    suspend fun runAndRecord(app: SafeKeyApp, notify: Boolean = false): Outcome =
+        lock.withLock { runAndRecordLocked(app, notify) }
+
+    /**
+     * Caller must hold [lock]. Shared by the manual path and [runScheduled] so
+     * the scheduled re-check and the run it starts cannot be split by a second
+     * trigger entering between them.
+     */
+    private suspend fun runAndRecordLocked(app: SafeKeyApp, notify: Boolean): Outcome {
         val settings = app.settingsRepository.settings.first()
         // Written before any work starts: an attempt whose process is killed
         // mid-run still leaves a trace in the UI, which is what tells "the
@@ -91,6 +98,11 @@ object AutoBackupRunner {
             run(app, settings)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
+        } catch (e: OutOfMemoryError) {
+            // A too-strong Argon2 level or a huge vault must fail as a result,
+            // not leave the pending attempt marker stuck forever.
+            AppLog.d("auto-backup FAILED: OutOfMemoryError")
+            Outcome.Failed("OUT_OF_MEMORY")
         } catch (e: Exception) {
             AppLog.d("auto-backup FAILED: ${e.javaClass.simpleName}: ${e.message}")
             e.stackTrace.take(6).forEach { AppLog.d("  at $it") }
@@ -107,7 +119,7 @@ object AutoBackupRunner {
             runCatching { BackupNotifier.notifyOutcome(app, outcome) }
                 .onFailure { AppLog.d("backup notification failed: ${it.javaClass.simpleName}") }
         }
-        outcome
+        return outcome
     }
 
     /**
@@ -116,8 +128,15 @@ object AutoBackupRunner {
      * [AutoBackupScheduler.classifyTrigger] decides between running, absorbing
      * a slot that already produced a file, and dropping a trigger armed for a
      * time the user has since changed.
+     *
+     * The decision is taken **inside [lock]** with freshly read settings. The
+     * old code classified before locking: both triggers could read the
+     * pre-run settings, both got RUN, and the loser started a second backup
+     * (leaving a pending attempt marker after the winner had already stored a
+     * success). Serialising classify + run makes the loser see that result and
+     * return ALREADY_RAN without writing anything.
      */
-    suspend fun runScheduled(app: SafeKeyApp): Outcome {
+    suspend fun runScheduled(app: SafeKeyApp): Outcome = lock.withLock {
         val settings = app.settingsRepository.settings.first()
         val now = System.currentTimeMillis()
         val slot = AutoBackupScheduler.classifyTrigger(
@@ -131,20 +150,21 @@ object AutoBackupRunner {
         val slotLabel = "${settings.autoBackupHour}:" +
             settings.autoBackupMinute.toString().padStart(2, '0')
         when (slot) {
-            AutoBackupScheduler.TriggerVerdict.RUN -> return runAndRecord(app, notify = true)
+            AutoBackupScheduler.TriggerVerdict.RUN ->
+                runAndRecordLocked(app, notify = true)
             AutoBackupScheduler.TriggerVerdict.ALREADY_RAN -> {
                 AppLog.d(
                     "auto-backup skipped: SLOT_DONE (slot=$slotLabel " +
                         "last=${settings.autoBackupLastTime})"
                 )
-                return Outcome.Skipped("SLOT_DONE")
+                Outcome.Skipped("SLOT_DONE")
             }
             AutoBackupScheduler.TriggerVerdict.STALE_SLOT -> {
                 AppLog.d(
                     "auto-backup skipped: STALE_SLOT (slot=$slotLabel " +
                         "changedAt=${settings.autoBackupConfigChangedAt})"
                 )
-                return Outcome.Skipped("STALE_SLOT")
+                Outcome.Skipped("STALE_SLOT")
             }
         }
     }
@@ -203,19 +223,14 @@ object AutoBackupRunner {
         }
 
         val accounts = export.vault.accounts.size
-        // Scheduled backups have their own level. Clamped to this phone's
-        // usable app heap unless the developer-mode override is on, so a
-        // preference carried over from a bigger device cannot produce a backup
-        // this process would refuse to write.
-        val level = BackupEncryptionGate.clamp(
-            BackupEncryptionLevel.fromId(settings.backupKdfAutoLevel),
-            settings.ignoreBackupMemoryLimit
-        )
+        // Scheduled backups use their own level. No heap gate: the user may
+        // pick a strong level on a tight-heap phone and accepts the risk
+        // shown in Settings → Security; a real OOM is recorded as a failure.
+        val level = BackupEncryptionLevel.fromId(settings.backupKdfAutoLevel)
         val payload = VaultIO.encrypt(
             export.vault,
             password.toCharArray(),
-            level,
-            settings.ignoreBackupMemoryLimit
+            level
         ).toByteArray(Charsets.UTF_8)
         val fileName = "$FILE_PREFIX${
             SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())

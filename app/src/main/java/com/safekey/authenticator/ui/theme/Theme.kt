@@ -3,7 +3,9 @@ package com.safekey.authenticator.ui.theme
 import android.os.Build
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -17,7 +19,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.data.AppSettings
+
+/**
+ * Card/container shape scale (Material 3, tuned down from the oversized
+ * defaults). Cards use 12dp (the M3 medium token), small containers 8dp, and
+ * dialogs/FABs stop at 16dp. Buttons and search fields keep their own pill
+ * tokens.
+ */
+private val AppShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(8.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp)
+)
 
 // Fallback palette (no Dynamic Color support, i.e. Android < 12):
 // Material 3 blue primary family on standard white / near-black backgrounds.
@@ -88,6 +105,7 @@ fun SafeKeyTheme(
     CompositionLocalProvider(LocalFontScale provides fontScale) {
         MaterialTheme(
             colorScheme = colorScheme,
+            shapes = AppShapes,
             typography = typography
         ) {
             // Clickable surfaces get the tick through the indication, so only

@@ -420,6 +420,13 @@
     <string name="auto_backup_overdue_hint">La sauvegarde planifiée est en retard et ne s’est pas exécutée : autorisez le démarrage automatique et l’activité en arrière-plan complète pour Osmium, puis désactivez l’optimisation de veille prolongée du système.</string>
     <string name="auto_backup_never_run">Aucune sauvegarde pour l’instant</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
+    <string name="auto_backup_next_run_label">Prochaine sauvegarde</string>
+    <string name="auto_backup_last_backup_label">Dernière sauvegarde</string>
+    <string name="auto_backup_last_attempt_label">Dernière tentative</string>
+    <string name="auto_backup_status_success">Réussie</string>
+    <string name="auto_backup_status_failed">Échec : %1$s</string>
+    <string name="auto_backup_status_unfinished">Non terminée</string>
+    <string name="auto_backup_timezone_note">Fuseau horaire : %1$s</string>
     <string name="auto_backup_run_now">Sauvegarder maintenant</string>
     <string name="auto_backup_started">Sauvegarde lancée</string>
     <string name="auto_backup_running">Sauvegarde en cours…</string>
@@ -740,6 +747,7 @@
     <string name="security_level_webdav">Sauvegarde WebDAV</string>
     <string name="security_level_autobackup">Sauvegarde automatique</string>
     <string name="security_level_memory_link">Touchez pour voir l’utilisation mémoire en direct</string>
+    <string name="security_level_memory_warning">Les niveaux élevés réservent beaucoup de mémoire. Si la mémoire libre est limitée, la sauvegarde ou la restauration peut échouer ou l\'application peut se fermer. Choisissez avec prudence.</string>
     <string name="security_level_locked">Ce téléphone n’a pas assez de RAM pour les niveaux supérieurs.</string>
     <string name="security_level_desc">Force du chiffrement des exports et des sauvegardes</string>
     <string name="memory_dialog_title">Utilisation mémoire</string>

@@ -99,7 +99,7 @@ fun CodeCard(
     val masked = hideCode && !reveal.revealed
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         ),
@@ -136,7 +136,14 @@ fun CodeCard(
                     progress = (1f - ui.periodFraction).coerceIn(0f, 1f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                        // With an icon the title column starts after the
+                        // 40dp icon + 12dp gap; align the bar with the text,
+                        // not with the card edge.
+                        .padding(
+                            start = if (showIcons) 68.dp else 16.dp,
+                            end = 16.dp,
+                            bottom = 8.dp
+                        ),
                     color = if (ui.remainingSeconds <= 5) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant

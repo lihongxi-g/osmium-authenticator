@@ -420,6 +420,13 @@
     <string name="auto_backup_overdue_hint">निर्धारित बैकअप अतिदेय है और चला नहीं: Osmium के लिए «ऑटो-स्टार्ट» और «पूर्ण बैकग्राउंड गतिविधि» की अनुमति दें और सिस्टम की स्लीप-स्टैंडबाय बैटरी ऑप्टिमाइज़ेशन बंद करें।</string>
     <string name="auto_backup_never_run">अभी तक कोई बैकअप नहीं</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
+    <string name="auto_backup_next_run_label">अगला बैकअप</string>
+    <string name="auto_backup_last_backup_label">पिछला बैकअप</string>
+    <string name="auto_backup_last_attempt_label">पिछला प्रयास</string>
+    <string name="auto_backup_status_success">सफल</string>
+    <string name="auto_backup_status_failed">विफल: %1$s</string>
+    <string name="auto_backup_status_unfinished">अधूरा</string>
+    <string name="auto_backup_timezone_note">समय क्षेत्र: %1$s</string>
     <string name="auto_backup_run_now">अभी बैकअप करें</string>
     <string name="auto_backup_started">बैकअप शुरू हुआ</string>
     <string name="auto_backup_running">बैकअप जारी है…</string>
@@ -740,6 +747,7 @@
     <string name="security_level_webdav">WebDAV बैकअप</string>
     <string name="security_level_autobackup">स्वचालित बैकअप</string>
     <string name="security_level_memory_link">डिवाइस की मेमोरी का लाइव उपयोग देखने के लिए टैप करें</string>
+    <string name="security_level_memory_warning">उच्च स्तर बहुत अधिक मेमोरी लेते हैं। कम खाली मेमोरी वाले फ़ोन पर बैकअप या रिस्टोर विफल हो सकता है या ऐप बंद हो सकता है। सावधानी से चुनें।</string>
     <string name="security_level_locked">इस फ़ोन में मज़बूत स्तरों के लिए पर्याप्त RAM नहीं है।</string>
     <string name="security_level_desc">निर्यात और बैकअप के लिए एन्क्रिप्शन की मज़बूती</string>
     <string name="memory_dialog_title">मेमोरी उपयोग</string>

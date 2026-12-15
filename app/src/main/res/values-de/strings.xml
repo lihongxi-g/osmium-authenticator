@@ -420,6 +420,13 @@
     <string name="auto_backup_overdue_hint">Die geplante Sicherung ist überfällig und wurde nicht ausgeführt: erlaube Osmium „Autostart“ und „vollständige Hintergrundaktivität“ und schalte die Schlaf-Standby-Optimierung des Systems ab.</string>
     <string name="auto_backup_never_run">Noch kein Backup</string>
     <string name="auto_backup_tz_label">(%1$s)</string>
+    <string name="auto_backup_next_run_label">Nächstes Backup</string>
+    <string name="auto_backup_last_backup_label">Letztes Backup</string>
+    <string name="auto_backup_last_attempt_label">Letzter Versuch</string>
+    <string name="auto_backup_status_success">Erfolgreich</string>
+    <string name="auto_backup_status_failed">Fehlgeschlagen: %1$s</string>
+    <string name="auto_backup_status_unfinished">Nicht abgeschlossen</string>
+    <string name="auto_backup_timezone_note">Zeitzone: %1$s</string>
     <string name="auto_backup_run_now">Jetzt sichern</string>
     <string name="auto_backup_started">Backup gestartet</string>
     <string name="auto_backup_running">Sicherung läuft…</string>
@@ -740,6 +747,7 @@
     <string name="security_level_webdav">WebDAV-Sicherung</string>
     <string name="security_level_autobackup">Automatische Sicherung</string>
     <string name="security_level_memory_link">Tippen, um den aktuellen Speicherverbrauch zu sehen</string>
+    <string name="security_level_memory_warning">Höhere Stufen belegen viel Arbeitsspeicher. Bei knappem freien Speicher können Sicherung oder Wiederherstellung fehlschlagen oder die App beendet werden. Bitte vorsichtig wählen.</string>
     <string name="security_level_locked">Dieses Telefon hat zu wenig RAM für die stärkeren Stufen.</string>
     <string name="security_level_desc">Verschlüsselungsstärke für Exporte und Sicherungen</string>
     <string name="memory_dialog_title">Speicherverbrauch</string>

@@ -91,23 +91,21 @@ object VaultCrypto {
     fun encrypt(
         plaintextJson: String,
         password: CharArray,
-        level: BackupEncryptionLevel = BackupEncryptionLevel.STANDARD,
-        ignoreMemoryLimit: Boolean = false
+        level: BackupEncryptionLevel = BackupEncryptionLevel.STANDARD
     ): String =
-        if (level.isArgon2) encryptArgon2(plaintextJson, password, level, ignoreMemoryLimit)
+        if (level.isArgon2) encryptArgon2(plaintextJson, password, level)
         else encryptPbkdf2(plaintextJson, password)
 
     /**
      * Decrypt an envelope. Throws [IllegalArgumentException] on wrong password
      * or corrupted data (GCM tag verification failure), [UnsupportedKdfException]
-     * when the file needs a newer app, and [KdfMemoryException] when this
-     * device cannot hold the KDF's working memory.
+     * when the file needs a newer app, and [KdfMemoryException] if the KDF
+     * allocation actually fails.
      */
     @JvmOverloads
     fun decrypt(
         envelopeJson: String,
-        password: CharArray,
-        ignoreMemoryLimit: Boolean = false
+        password: CharArray
     ): String {
         val kdf = try {
             val root = json.parseToJsonElement(envelopeJson) as? JsonObject
@@ -120,7 +118,7 @@ object VaultCrypto {
         }
         return when (kdf) {
             KDF_PBKDF2 -> decryptPbkdf2(envelopeJson, password)
-            KDF_ARGON2ID -> decryptArgon2(envelopeJson, password, ignoreMemoryLimit)
+            KDF_ARGON2ID -> decryptArgon2(envelopeJson, password)
             else -> throw UnsupportedKdfException("Unsupported key derivation function: $kdf")
         }
     }
@@ -166,20 +164,13 @@ object VaultCrypto {
     private fun encryptArgon2(
         plaintextJson: String,
         password: CharArray,
-        level: BackupEncryptionLevel,
-        ignoreMemoryLimit: Boolean
+        level: BackupEncryptionLevel
     ): String {
         val salt = randomBytes(SALT_BYTES)
-        // Same budget the settings gate uses. The gate cannot know the exact
-        // payload size, so it allows a fixed 4 MiB on top of the Argon2
-        // matrix; here the real plaintext size is added instead. The
-        // developer-mode override skips both, by design.
-        if (!ignoreMemoryLimit) {
-            requireHeapForArgon2(
-                level.memoryKib,
-                plaintextJson.toByteArray(Charsets.UTF_8).size
-            )
-        }
+        // No heap pre-check: the user may deliberately choose a strong level
+        // on a tight-heap device and accepts the risk shown in settings. A
+        // real allocation failure is still translated to KdfMemoryException
+        // by deriveArgon2Key instead of crashing the process.
         val key = deriveArgon2Key(password, salt, level)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key)
@@ -198,8 +189,7 @@ object VaultCrypto {
 
     private fun decryptArgon2(
         envelopeJson: String,
-        password: CharArray,
-        ignoreMemoryLimit: Boolean
+        password: CharArray
     ): String {
         val envelope = try {
             json.decodeFromString<EncryptedVaultArgon2>(envelopeJson)
@@ -215,9 +205,6 @@ object VaultCrypto {
         val salt = decodeBase64(envelope.salt)
         val iv = decodeBase64(envelope.iv)
         val ciphertext = decodeBase64(envelope.ciphertext)
-        if (!ignoreMemoryLimit) {
-            requireHeapForArgon2(envelope.memoryKib, ciphertext.size)
-        }
         val key = deriveArgon2Key(
             password,
             salt,
@@ -242,23 +229,6 @@ object VaultCrypto {
         // Argon2 requires m >= 8 * p (RFC 9106 §3.1).
         if (memoryKib < 8 * parallelism || memoryKib > MAX_ARGON2_MEMORY_KIB) {
             throw IllegalArgumentException("Unsupported key derivation parameters (m=$memoryKib KiB)")
-        }
-    }
-
-    /**
-     * BouncyCastle's Argon2 allocates its whole block matrix on the Java heap.
-     * Android caps that heap per app (roughly 128 MB on a 2 GB phone, 256-512 MB
-     * otherwise), so a perfectly valid 128 MiB backup would otherwise crash a
-     * low-memory phone with OutOfMemoryError. The settings gate runs the same
-     * check, so refusing here should only happen for a payload far larger than
-     * the gate assumes.
-     */
-    private fun requireHeapForArgon2(memoryKib: Int, ciphertextBytes: Int) {
-        val maxHeap = Runtime.getRuntime().maxMemory()
-        if (!Argon2HeapBudget.fits(memoryKib, ciphertextBytes, maxHeap)) {
-            throw KdfMemoryException(
-                "Argon2 needs $memoryKib KiB; this process can use ${maxHeap / (1024 * 1024)} MiB"
-            )
         }
     }
 
@@ -307,13 +277,12 @@ object VaultCrypto {
         val keyBytes = ByteArray(KEY_BITS / 8)
         try {
             val generator = Argon2BytesGenerator()
-            // init() allocates the block matrix, so it has to sit inside the
-            // catch: with the developer override on, this is where an
-            // over-sized level actually runs out of memory.
+            // init() allocates the whole block matrix: this is where an
+            // over-sized level on a small-heap device fails. Report it as a
+            // normal backup error instead of letting the app crash.
             generator.init(parameters)
             generator.generateBytes(password, keyBytes)
         } catch (e: OutOfMemoryError) {
-            // Last line of defence behind requireHeapForArgon2.
             throw KdfMemoryException("Out of memory deriving the backup key")
         }
         return try {

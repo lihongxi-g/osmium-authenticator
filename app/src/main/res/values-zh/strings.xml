@@ -436,6 +436,13 @@
     <string name="auto_backup_overdue_hint">定时备份已逾期未执行：请在系统设置中允许本应用「自启动」与「完全允许后台行为」，并关闭「睡眠待机优化」这类省电策略。</string>
     <string name="auto_backup_never_run">尚未执行过备份</string>
     <string name="auto_backup_tz_label">（%1$s）</string>
+    <string name="auto_backup_next_run_label">下次备份</string>
+    <string name="auto_backup_last_backup_label">上次备份</string>
+    <string name="auto_backup_last_attempt_label">上次尝试</string>
+    <string name="auto_backup_status_success">成功</string>
+    <string name="auto_backup_status_failed">失败：%1$s</string>
+    <string name="auto_backup_status_unfinished">未完成</string>
+    <string name="auto_backup_timezone_note">时间按 %1$s</string>
     <string name="auto_backup_run_now">立即备份</string>
     <string name="auto_backup_started">备份已开始</string>
     <string name="auto_backup_running">备份中…</string>
@@ -755,6 +762,7 @@
     <string name="security_level_webdav">WebDAV 备份</string>
     <string name="security_level_autobackup">自动备份</string>
     <string name="security_level_memory_link">点击查看设备实时内存占用情况</string>
+    <string name="security_level_memory_warning">高内存档位会占用大量运行内存，内存不足时可能导致备份或恢复失败、应用闪退，请谨慎选择。</string>
     <string name="security_level_locked">本机内存不足，无法使用更高档位。</string>
     <string name="security_level_desc">导出与备份使用的加密强度</string>
     <string name="memory_dialog_title">内存使用情况</string>

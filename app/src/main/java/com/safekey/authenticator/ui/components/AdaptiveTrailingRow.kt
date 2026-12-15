@@ -55,20 +55,29 @@ internal fun AdaptiveTrailingRow(
             constraints.maxHeight
         }
         val body = mainSlot.measure(Constraints(maxWidth = mainWidth, maxHeight = aboveHeight))
+        // Non-stacked rows anchor the leading icon and the trailing control to
+        // the first text line's height, not to the whole multi-line body. The
+        // old centre-over-body placement made a right-hand value sit visibly
+        // lower than its own title whenever the description wrapped.
         val firstLineHeight = if (stacked) maxOf(icon.height, body.height) else {
-            maxOf(icon.height, body.height, end.height)
+            maxOf(icon.height, end.height)
         }
-        val contentHeight = if (stacked) firstLineHeight + verticalGap + end.height else firstLineHeight
+        val contentHeight = if (stacked) firstLineHeight + verticalGap + end.height else {
+            maxOf(body.height, firstLineHeight)
+        }
         val height = contentHeight.coerceIn(constraints.minHeight, constraints.maxHeight)
         val top = ((height - contentHeight) / 2).coerceAtLeast(0)
 
         layout(textStart + textWidth, height) {
-            icon.placeRelative(0, top + (firstLineHeight - icon.height) / 2)
-            body.placeRelative(textStart, top + (firstLineHeight - body.height) / 2)
+            icon.placeRelative(0, top + ((firstLineHeight - icon.height) / 2).coerceAtLeast(0))
+            body.placeRelative(textStart, top)
             if (stacked) {
                 end.placeRelative(textStart, top + firstLineHeight + verticalGap)
             } else {
-                end.placeRelative(textStart + textWidth - end.width, top + (firstLineHeight - end.height) / 2)
+                end.placeRelative(
+                    textStart + textWidth - end.width,
+                    top + ((firstLineHeight - end.height) / 2).coerceAtLeast(0)
+                )
             }
         }
     }
