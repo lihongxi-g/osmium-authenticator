@@ -1,0 +1,4 @@
+Fixed: automatic-backup success no longer leaves an extra unfinished entry.
+Improved: popup dialog cards use smaller corners and left-aligned options.
+Changed: backup encryption levels are no longer limited by runtime memory; a warning is shown.
+Improved: custom icons use the native Android file picker and accept SVG.
