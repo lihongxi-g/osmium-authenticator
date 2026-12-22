@@ -14,10 +14,10 @@ import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +45,12 @@ import com.safekey.authenticator.R
 import com.safekey.authenticator.totp.OtpUriParser
 import com.safekey.authenticator.totp.ParsedOtpUri
 import com.safekey.authenticator.ui.components.DialogBodyText
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
 import com.safekey.authenticator.ui.components.QrCameraPreview
 import com.safekey.authenticator.ui.components.QrDecode
 import com.safekey.authenticator.ui.components.SimpleTopBar
+import com.safekey.authenticator.ui.theme.iosPalette
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -200,61 +203,69 @@ fun ScanScreen(
     }
 
     confirm?.let { parsed ->
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.add_account)) },
-            text = {
-                Column {
-                    Text(
-                        parsed.issuer.ifBlank { parsed.label },
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (parsed.issuer.isNotBlank()) {
-                        Text(
-                            parsed.label,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+        IosAlertDialog(
+            title = stringResource(R.string.add_account),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { confirm = null }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.save),
+                    bold = true,
+                    onClick = {
+                        vm.addAccount(
+                            parsed.issuer, parsed.label, parsed.secret,
+                            parsed.algorithm, parsed.digits, parsed.period,
+                            parsed.type, parsed.counter
                         )
+                        confirm = null
+                        onSaved()
                     }
+                )
+            )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    parsed.issuer.ifBlank { parsed.label },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = iosPalette.label
+                )
+                if (parsed.issuer.isNotBlank()) {
                     Text(
-                        text = stringResource(R.string.totp_params, parsed.algorithm, parsed.digits, parsed.period),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        parsed.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = iosPalette.secondaryLabel
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.addAccount(
-                        parsed.issuer, parsed.label, parsed.secret,
-                        parsed.algorithm, parsed.digits, parsed.period,
-                        parsed.type, parsed.counter
-                    )
-                    confirm = null
-                    onSaved()
-                }) { Text(stringResource(R.string.save)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) }
+                Text(
+                    text = stringResource(R.string.totp_params, parsed.algorithm, parsed.digits, parsed.period),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = iosPalette.secondaryLabel
+                )
             }
-        )
+        }
     }
 
     if (showPermissionError) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.camera_permission_title)) },
-            text = { DialogBodyText(stringResource(R.string.camera_permission_desc)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showPermissionError = false
-                    permissionLauncher.launch(Manifest.permission.CAMERA)
-                }) { Text(stringResource(R.string.grant_permission)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showPermissionError = false }) { Text(stringResource(R.string.close)) }
-            }
-        )
+        IosAlertDialog(
+            title = stringResource(R.string.camera_permission_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.close),
+                    onClick = { showPermissionError = false }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.grant_permission),
+                    bold = true,
+                    onClick = {
+                        showPermissionError = false
+                        permissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                )
+            )
+        ) {
+            DialogBodyText(stringResource(R.string.camera_permission_desc))
+        }
     }
 }

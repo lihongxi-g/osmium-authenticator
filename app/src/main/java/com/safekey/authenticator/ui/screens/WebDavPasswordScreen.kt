@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -26,9 +24,12 @@ import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.DialogBodyText
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
 import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.theme.iosPalette
 
 /**
  * Third-level page under WebDAV backup: the export password that protects
@@ -130,24 +131,26 @@ fun WebDavPasswordScreen(
     }
 
     if (showClearConfirm) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.webdav_password_clear_confirm_title)) },
-            text = { DialogBodyText(stringResource(R.string.webdav_password_clear_confirm_msg)) },
-            confirmButton = {
-                TextButton(
+        IosAlertDialog(
+            title = stringResource(R.string.webdav_password_clear_confirm_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { showClearConfirm = false }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.webdav_password_clear),
+                    destructive = true,
+                    bold = true,
                     onClick = {
                         showClearConfirm = false
                         vm.setWebDavBackupPassword("")
                         vm.showToast(context.getString(R.string.webdav_password_cleared))
                     }
-                ) { Text(stringResource(R.string.webdav_password_clear)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
+                )
+            )
+        ) {
+            DialogBodyText(stringResource(R.string.webdav_password_clear_confirm_msg))
+        }
     }
 }

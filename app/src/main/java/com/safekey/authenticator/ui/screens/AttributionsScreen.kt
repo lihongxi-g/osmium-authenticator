@@ -172,12 +172,7 @@ private fun AttributionCard(title: String, description: String, onClick: () -> U
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                Icon(
-                    imageVector = AppIcons.ArrowBack,
-                    contentDescription = null,
-                    modifier = Modifier.rotate(180f),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                com.safekey.authenticator.ui.components.IosDisclosureChevron()
             }
             Spacer(Modifier.height(2.dp))
             Text(

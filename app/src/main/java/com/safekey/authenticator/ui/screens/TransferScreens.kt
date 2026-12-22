@@ -15,11 +15,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,9 +44,15 @@ import com.safekey.authenticator.security.BackupEncryptionLevel
 import com.safekey.authenticator.security.KdfMemoryException
 import com.safekey.authenticator.security.VaultFormatException
 import com.safekey.authenticator.security.VaultIO
+import com.safekey.authenticator.ui.components.IosGroupedCard
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosPrimaryButton
+import com.safekey.authenticator.ui.components.IosSectionFooter
+import com.safekey.authenticator.ui.components.IosTextField
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.dev.DevStrings
+import com.safekey.authenticator.ui.theme.iosPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -59,6 +64,7 @@ fun ExportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val settings by vm.settings.collectAsState()
     val dev = DevStrings.forContext(context)
+    val palette = iosPalette
     val plaintextMode = settings.devPlaintextExport
     // Strength for this export, from Settings → Security. Restoring always
     // follows the file; the user may choose any level (the settings page
@@ -85,58 +91,100 @@ fun ExportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
         }
     }
     Scaffold(topBar = { SimpleTopBar(stringResource(R.string.export_vault), onBack) }) { padding ->
-        Column(Modifier.fillMaxSize().scrollBelowTopBar(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxSize().scrollBelowTopBar(padding).padding(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             if (plaintextMode) {
                 // Developer-mode plaintext export — warn on EVERY export.
-                Text(dev.plainExportWarningTitle, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
-                Text(dev.plainExportWarningBody, color = MaterialTheme.colorScheme.error)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().clickable { plainAccepted = !plainAccepted }
-                ) {
-                    Checkbox(checked = plainAccepted, onCheckedChange = { plainAccepted = it })
-                    Text(dev.plainExportAccept)
+                IosGroupedCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(dev.plainExportWarningTitle, style = MaterialTheme.typography.titleMedium, color = palette.destructive)
+                        Text(dev.plainExportWarningBody, style = MaterialTheme.typography.bodyMedium, color = palette.destructive)
+                        IosHairline()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable { plainAccepted = !plainAccepted }
+                        ) {
+                            Checkbox(
+                                checked = plainAccepted,
+                                onCheckedChange = { plainAccepted = it },
+                                colors = CheckboxDefaults.colors(checkedColor = palette.accent)
+                            )
+                            Text(dev.plainExportAccept, color = palette.label)
+                        }
+                    }
                 }
             } else {
-                Text(stringResource(R.string.export_password_desc), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.export_password_hint)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(confirm, { confirm = it }, label = { Text(stringResource(R.string.export_confirm_hint)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, isError = error != null, modifier = Modifier.fillMaxWidth())
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            }
-            Button(enabled = !exporting && (!plaintextMode || plainAccepted), onClick = {
-                val pwError = if (plaintextMode) null else when { password.isEmpty() -> context.getString(R.string.error_password_empty); password.length < 8 -> context.getString(R.string.error_password_weak); password != confirm -> context.getString(R.string.error_password_mismatch); else -> null }
-                error = pwError
-                if (pwError == null) scope.launch {
-                    exporting = true
-                    try {
-                        val json = withContext(Dispatchers.IO) {
-                            val app = context.applicationContext as com.safekey.authenticator.SafeKeyApp
-                            val pin = vm.pinManager.getPinHashForExport()
-                            val export = app.accountRepository.exportVault(pin?.first ?: "", pin?.second ?: "")
-                            if (export.dropped > 0) {
-                                error(
-                                    "${export.dropped} accounts could not be decrypted — export aborted"
-                                )
-                            }
-                            if (plaintextMode) VaultIO.encodePlain(export.vault) else withContext(Dispatchers.Default) {
-                                VaultIO.encrypt(
-                                    export.vault,
-                                    password.toCharArray(),
-                                    securityLevel
-                                )
-                            }
+                IosSectionFooter(text = stringResource(R.string.export_password_desc))
+                IosGroupedCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        IosTextField(
+                            value = password,
+                            onValueChange = { password = it; error = null },
+                            placeholder = stringResource(R.string.export_password_hint),
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true
+                        )
+                        IosTextField(
+                            value = confirm,
+                            onValueChange = { confirm = it; error = null },
+                            placeholder = stringResource(R.string.export_confirm_hint),
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            isError = error != null
+                        )
+                        error?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = palette.destructive)
                         }
-                        pendingJson = json
-                        vm.setTransferPickerActive(true)
-                        try { launcher.launch(if (plaintextMode) "osmium-vault-plain.json" else "osmium-backup.json") }
-                        catch (e: Exception) { vm.setTransferPickerActive(false); error = context.getString(R.string.export_failed, e.message ?: "Error") }
-                    } catch (e: KdfMemoryException) {
-                        error = context.getString(R.string.error_export_low_memory)
-                        exporting = false
-                    } catch (e: Exception) { error = context.getString(R.string.export_failed, e.message ?: "Error"); exporting = false }
+                    }
                 }
-            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_vault)) }
-
+            }
+            Spacer(Modifier.height(4.dp))
+            IosPrimaryButton(
+                text = stringResource(R.string.export_vault),
+                enabled = !exporting && (!plaintextMode || plainAccepted),
+                onClick = {
+                    val pwError = if (plaintextMode) null else when { password.isEmpty() -> context.getString(R.string.error_password_empty); password.length < 8 -> context.getString(R.string.error_password_weak); password != confirm -> context.getString(R.string.error_password_mismatch); else -> null }
+                    error = pwError
+                    if (pwError == null) scope.launch {
+                        exporting = true
+                        try {
+                            val json = withContext(Dispatchers.IO) {
+                                val app = context.applicationContext as com.safekey.authenticator.SafeKeyApp
+                                val pin = vm.pinManager.getPinHashForExport()
+                                val export = app.accountRepository.exportVault(pin?.first ?: "", pin?.second ?: "")
+                                if (export.dropped > 0) {
+                                    error(
+                                        "${export.dropped} accounts could not be decrypted — export aborted"
+                                    )
+                                }
+                                if (plaintextMode) VaultIO.encodePlain(export.vault) else withContext(Dispatchers.Default) {
+                                    VaultIO.encrypt(
+                                        export.vault,
+                                        password.toCharArray(),
+                                        securityLevel
+                                    )
+                                }
+                            }
+                            pendingJson = json
+                            vm.setTransferPickerActive(true)
+                            try { launcher.launch(if (plaintextMode) "osmium-vault-plain.json" else "osmium-backup.json") }
+                            catch (e: Exception) { vm.setTransferPickerActive(false); error = context.getString(R.string.export_failed, e.message ?: "Error") }
+                        } catch (e: KdfMemoryException) {
+                            error = context.getString(R.string.error_export_low_memory)
+                            exporting = false
+                        } catch (e: Exception) { error = context.getString(R.string.export_failed, e.message ?: "Error"); exporting = false }
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         }
     }
 }
@@ -147,6 +195,7 @@ fun ImportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val dev = DevStrings.forContext(context)
+    val palette = iosPalette
     val settings by vm.settings.collectAsState()
     val devMode = settings.devModeEnabled
     var password by remember { mutableStateOf("") }
@@ -189,25 +238,77 @@ fun ImportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
     }
     Scaffold(topBar = { SimpleTopBar(stringResource(R.string.import_vault), onBack) }) { padding ->
         val parsed = vault
-        if (parsed == null) Column(Modifier.fillMaxSize().scrollBelowTopBar(padding).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (parsed == null) Column(
+            Modifier.fillMaxSize().scrollBelowTopBar(padding).padding(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             if (devMode) {
                 // Developer-mode-only: import a file produced by plaintext export.
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable { plaintextImport = !plaintextImport; error = null }) {
-                    Checkbox(checked = plaintextImport, onCheckedChange = { plaintextImport = it; error = null })
-                    Text(dev.plainImportLabel)
+                IosGroupedCard {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().clickable { plaintextImport = !plaintextImport; error = null }
+                        ) {
+                            Checkbox(
+                                checked = plaintextImport,
+                                onCheckedChange = { plaintextImport = it; error = null },
+                                colors = CheckboxDefaults.colors(checkedColor = palette.accent)
+                            )
+                            Text(dev.plainImportLabel, color = palette.label)
+                        }
+                        if (plaintextImport) {
+                            Text(
+                                dev.plainImportHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = palette.secondaryLabel,
+                                modifier = Modifier.padding(start = 12.dp, bottom = 8.dp, end = 8.dp)
+                            )
+                        }
+                    }
                 }
-                if (plaintextImport) Text(dev.plainImportHint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!plaintextImport) {
-                Text(stringResource(R.string.import_password_desc), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(password, { password = it }, label = { Text(stringResource(R.string.export_password_hint)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, isError = error != null, modifier = Modifier.fillMaxWidth())
+                IosSectionFooter(text = stringResource(R.string.import_password_desc))
+                IosGroupedCard {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        IosTextField(
+                            value = password,
+                            onValueChange = { password = it; error = null },
+                            placeholder = stringResource(R.string.export_password_hint),
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            isError = error != null
+                        )
+                        error?.let {
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = palette.destructive)
+                        }
+                    }
+                }
+            } else {
+                error?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.destructive,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                }
             }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(enabled = !working && (plaintextImport || password.isNotEmpty()), onClick = {
-                vm.setTransferPickerActive(true)
-                try { launcher.launch(arrayOf("*/*")) }
-                catch (e: Exception) { vm.setTransferPickerActive(false); vm.showToast(e.message ?: "Error") }
-            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.import_vault)) }
+            Spacer(Modifier.height(4.dp))
+            IosPrimaryButton(
+                text = stringResource(R.string.import_vault),
+                enabled = !working && (plaintextImport || password.isNotEmpty()),
+                onClick = {
+                    vm.setTransferPickerActive(true)
+                    try { launcher.launch(arrayOf("*/*")) }
+                    catch (e: Exception) { vm.setTransferPickerActive(false); vm.showToast(e.message ?: "Error") }
+                },
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
         } else Box(Modifier.fillMaxSize().padding(padding)) {
             VaultImportFlow(vm, parsed, onDone) { vault = null; error = null }
         }
@@ -217,6 +318,7 @@ fun ImportScreen(vm: MainViewModel, onDone: () -> Unit, onBack: () -> Unit) {
 @Composable
 fun VaultImportFlow(vm: MainViewModel, vault: VaultFile, onDone: () -> Unit, onBackToPassword: () -> Unit) {
     val context = LocalContext.current
+    val palette = iosPalette
     var plan by remember(vault) { mutableStateOf<ImportPlan?>(null) }
     var selected by remember(vault) { mutableStateOf<Set<Int>?>(null) }
     var working by remember { mutableStateOf(false) }
@@ -254,25 +356,65 @@ fun VaultImportFlow(vm: MainViewModel, vault: VaultFile, onDone: () -> Unit, onB
         return
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         val current = plan ?: run { Spacer(Modifier.height(4.dp)); return@Column }
-        Text(stringResource(R.string.import_preview_title, current.total), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.import_preview_desc), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier = Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(R.string.import_preview_title, current.total), style = MaterialTheme.typography.titleLarge, color = palette.label)
+            Text(stringResource(R.string.import_preview_desc), style = MaterialTheme.typography.bodyMedium, color = palette.secondaryLabel)
+        }
         val all = current.toAdd + current.toUpdate.map { it.second }
-        all.forEachIndexed { index, account ->
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = selected?.contains(index) ?: true, onCheckedChange = { checked -> val set = selected ?: all.indices.toSet(); selected = if (checked) set + index else set - index })
-                Column(Modifier.padding(start = 4.dp)) { Text(account.issuer.ifBlank { account.label }); Text(account.label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (all.isNotEmpty()) {
+            IosGroupedCard {
+                all.forEachIndexed { index, account ->
+                    val checked = selected?.contains(index) ?: true
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val set = selected ?: all.indices.toSet()
+                                selected = if (checked) set - index else set + index
+                            }
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = checked,
+                            onCheckedChange = { isOn ->
+                                val set = selected ?: all.indices.toSet()
+                                selected = if (isOn) set + index else set - index
+                            },
+                            colors = CheckboxDefaults.colors(checkedColor = palette.accent)
+                        )
+                        Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
+                            Text(account.issuer.ifBlank { account.label }, style = MaterialTheme.typography.bodyLarge, color = palette.label)
+                            Text(account.label, style = MaterialTheme.typography.bodySmall, color = palette.secondaryLabel)
+                        }
+                    }
+                    if (index < all.lastIndex) IosHairline(startInset = 52.dp)
+                }
             }
         }
-        Button(enabled = !working && (selected?.isNotEmpty() ?: true), onClick = {
-            working = true
-            val chosen = selected ?: all.indices.toSet()
-            val add = current.toAdd.filterIndexed { i, _ -> i in chosen }.map { it.copy(tagIds = vm.remapImportedTagIds(it.tagIds).toList()) }
-            val update = current.toUpdate.filterIndexed { i, _ -> current.toAdd.size + i in chosen }.map { (account, incoming) -> account to incoming.copy(tagIds = vm.remapImportedTagIds(incoming.tagIds).toList()) }
-            vm.applyImport(add, update) { count -> vm.showToast(context.getString(R.string.import_done, count)); onDone() }
-        }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.confirm)) }
-        TextButton(onClick = onBackToPassword) { Text(stringResource(R.string.cancel)) }
+        Spacer(Modifier.height(4.dp))
+        IosPrimaryButton(
+            text = stringResource(R.string.confirm),
+            enabled = !working && (selected?.isNotEmpty() ?: true),
+            onClick = {
+                working = true
+                val chosen = selected ?: all.indices.toSet()
+                val add = current.toAdd.filterIndexed { i, _ -> i in chosen }.map { it.copy(tagIds = vm.remapImportedTagIds(it.tagIds).toList()) }
+                val update = current.toUpdate.filterIndexed { i, _ -> current.toAdd.size + i in chosen }.map { (account, incoming) -> account to incoming.copy(tagIds = vm.remapImportedTagIds(incoming.tagIds).toList()) }
+                vm.applyImport(add, update) { count -> vm.showToast(context.getString(R.string.import_done, count)); onDone() }
+            },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            TextButton(onClick = onBackToPassword) {
+                Text(stringResource(R.string.cancel), color = palette.accent)
+            }
+        }
     }
 }
 

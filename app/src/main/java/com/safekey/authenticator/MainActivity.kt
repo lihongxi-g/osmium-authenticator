@@ -47,11 +47,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -87,10 +86,15 @@ import com.safekey.authenticator.security.IntegrityCheck
 import com.safekey.authenticator.security.RootState
 import com.safekey.authenticator.totp.OtpUriParser
 import com.safekey.authenticator.ui.components.DialogBodyText
+import com.safekey.authenticator.ui.components.DialogChoiceRow
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosHairline
 import com.safekey.authenticator.ui.components.SwipeBackContainer
 import com.safekey.authenticator.ui.components.UpdateAvailableDialog
 import com.safekey.authenticator.ui.components.WelcomeDialog
 import com.safekey.authenticator.ui.components.integrityCheckTitle
+import com.safekey.authenticator.ui.theme.iosPalette
 import com.safekey.authenticator.ui.navigation.Screen
 import com.safekey.authenticator.notify.BackupNotifier
 import com.safekey.authenticator.ui.navigation.isRootBlocked
@@ -577,21 +581,23 @@ class MainActivity : FragmentActivity() {
      */
     @Composable
     private fun TamperedScreen(onContinue: () -> Unit) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.tampered_title)) },
-            text = { DialogBodyText(stringResource(R.string.tampered_message)) },
-            confirmButton = {
-                TextButton(onClick = onContinue) {
-                    Text(stringResource(R.string.tampered_continue))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { finishAffinity() }) {
-                    Text(stringResource(R.string.tampered_exit))
-                }
-            }
-        )
+        IosAlertDialog(
+            title = stringResource(R.string.tampered_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.tampered_exit),
+                    destructive = true,
+                    onClick = { finishAffinity() }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.tampered_continue),
+                    bold = true,
+                    onClick = onContinue
+                )
+            )
+        ) {
+            DialogBodyText(stringResource(R.string.tampered_message))
+        }
     }
 
     @Composable
@@ -634,12 +640,25 @@ class MainActivity : FragmentActivity() {
                     onCancel = { showMethods = false },
                 )
             } else {
-                AlertDialog(
+                IosAlertDialog(
+                    title = stringResource(R.string.verify_no_method_title),
                     onDismissRequest = { showMethods = false },
-                    title = { Text(stringResource(R.string.verify_no_method_title)) },
-                    text = { Text(stringResource(R.string.verify_no_method_message)) },
-                    confirmButton = { TextButton(onClick = { showMethods = false }) { Text(stringResource(R.string.close)) } },
-                )
+                    dismissOnClickOutside = true,
+                    dismissOnBackPress = true,
+                    actions = listOf(
+                        IosDialogAction(
+                            label = stringResource(R.string.close),
+                            bold = true,
+                            onClick = { showMethods = false }
+                        )
+                    )
+                ) {
+                    Text(
+                        stringResource(R.string.verify_no_method_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = iosPalette.secondaryLabel
+                    )
+                }
             }
         }
         if (pinMode) {
@@ -680,34 +699,38 @@ class MainActivity : FragmentActivity() {
         onPin: () -> Unit,
         onCancel: () -> Unit
     ) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.verify_title)) },
-            text = {
-                Column {
-                    if (canBiometric) {
-                        TextButton(onClick = onBiometric) {
-                            Text(stringResource(R.string.verify_biometric))
-                        }
-                    }
-                    if (canCredential) {
-                        TextButton(onClick = onCredential) {
-                            Text(stringResource(R.string.verify_credential))
-                        }
-                    }
-                    if (hasPin) {
-                        TextButton(onClick = onPin) {
-                            Text(stringResource(R.string.verify_pin))
-                        }
-                    }
+        IosAlertDialog(
+            title = stringResource(R.string.verify_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = onCancel
+                )
+            )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (canBiometric) {
+                    DialogChoiceRow(
+                        text = stringResource(R.string.verify_biometric),
+                        onClick = onBiometric
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = onCancel) {
-                    Text(stringResource(R.string.cancel))
+                if (canCredential) {
+                    if (canBiometric) IosHairline()
+                    DialogChoiceRow(
+                        text = stringResource(R.string.verify_credential),
+                        onClick = onCredential
+                    )
+                }
+                if (hasPin) {
+                    if (canBiometric || canCredential) IosHairline()
+                    DialogChoiceRow(
+                        text = stringResource(R.string.verify_pin),
+                        onClick = onPin
+                    )
                 }
             }
-        )
+        }
     }
 
     @Composable
@@ -1179,39 +1202,51 @@ private fun PinReminderDialog(
     onDismiss: (silence: Boolean) -> Unit
 ) {
     var silence by remember { mutableStateOf(false) }
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(stringResource(R.string.app_pin_setup)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.pin_reminder_body))
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { silence = !silence }
-                ) {
-                    Checkbox(checked = silence, onCheckedChange = { silence = it })
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = stringResource(R.string.pin_reminder_never),
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onSetup) {
-                Text(stringResource(R.string.pin_setup_title))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onDismiss(silence) }) {
-                Text(stringResource(R.string.update_later))
+    IosAlertDialog(
+        title = stringResource(R.string.app_pin_setup),
+        actions = listOf(
+            IosDialogAction(
+                label = stringResource(R.string.update_later),
+                onClick = { onDismiss(silence) }
+            ),
+            IosDialogAction(
+                label = stringResource(R.string.pin_setup_title),
+                bold = true,
+                onClick = onSetup
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                stringResource(R.string.pin_reminder_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = iosPalette.secondaryLabel
+            )
+            Spacer(Modifier.height(8.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { silence = !silence }
+            ) {
+                Checkbox(
+                    checked = silence,
+                    onCheckedChange = { silence = it },
+                    colors = CheckboxDefaults.colors(checkedColor = iosPalette.accent)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = stringResource(R.string.pin_reminder_never),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = iosPalette.label
+                )
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -1222,45 +1257,46 @@ private fun IntegrityNoticeDialog(
 ) {
     val compromised = notice.level == IntegrityLevel.COMPROMISED
     val reasons = notice.hitIds.map { integrityCheckTitle(it) }.take(3).joinToString(", ")
-    AlertDialog(
-        onDismissRequest = {},
-        title = {
+    IosAlertDialog(
+        title = stringResource(
+            if (compromised) R.string.integrity_dialog_title_alert
+            else R.string.integrity_dialog_title_warn
+        ),
+        actions = listOf(
+            IosDialogAction(
+                label = stringResource(R.string.integrity_dialog_dismiss),
+                onClick = onDismiss
+            ),
+            IosDialogAction(
+                label = stringResource(R.string.integrity_dialog_view_report),
+                bold = true,
+                onClick = onViewReport
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+        ) {
             Text(
                 stringResource(
-                    if (compromised) R.string.integrity_dialog_title_alert
-                    else R.string.integrity_dialog_title_warn
-                )
+                    if (compromised) R.string.integrity_dialog_body_alert
+                    else R.string.integrity_dialog_body_warn
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = iosPalette.secondaryLabel
             )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            if (reasons.isNotEmpty()) {
                 Text(
-                    stringResource(
-                        if (compromised) R.string.integrity_dialog_body_alert
-                        else R.string.integrity_dialog_body_warn
-                    )
+                    text = stringResource(R.string.integrity_dialog_reasons, reasons),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = iosPalette.secondaryLabel,
+                    modifier = Modifier.padding(top = 12.dp)
                 )
-                if (reasons.isNotEmpty()) {
-                    Text(
-                        text = stringResource(R.string.integrity_dialog_reasons, reasons),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onViewReport) {
-                Text(stringResource(R.string.integrity_dialog_view_report))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.integrity_dialog_dismiss))
             }
         }
-    )
+    }
 }
 
     // ------------------------------------------------------------ nav host

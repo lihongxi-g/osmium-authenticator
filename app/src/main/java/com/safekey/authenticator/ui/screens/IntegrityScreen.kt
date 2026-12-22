@@ -11,12 +11,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,14 +40,17 @@ import com.safekey.authenticator.integrity.attestation.RevocationData
 import com.safekey.authenticator.security.RootState
 import com.safekey.authenticator.ui.components.AdaptiveTrailingRow
 import com.safekey.authenticator.ui.components.IntegrityVerdictGlyph
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosTintedButton
 import com.safekey.authenticator.ui.components.SectionHeader
 import com.safekey.authenticator.ui.components.SimpleTopBar
-import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.components.integrityCheckTitle
 import com.safekey.authenticator.ui.components.integrityLevelDesc
 import com.safekey.authenticator.ui.components.integrityLevelLabel
 import com.safekey.authenticator.ui.components.integrityStatusColor
 import com.safekey.authenticator.ui.components.integrityStatusRes
+import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.theme.iosPalette
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -133,19 +135,19 @@ fun IntegrityScreen(
                 val (hardware, rest) = current.checks.partition { it.id.startsWith("attestation") }
                 val (consistency, local) = rest.partition { it.id in CONSISTENCY_IDS }
 
-                SectionHeader(stringResource(R.string.integrity_section_local))
+                SectionHeader(stringResource(R.string.integrity_section_local), horizontalPadding = 16.dp)
                 CheckGroup(local, expandedIds) { id ->
                     expandedIds = if (id in expandedIds) expandedIds - id else expandedIds + id
                 }
 
                 if (consistency.isNotEmpty()) {
-                    SectionHeader(stringResource(R.string.integrity_section_consistency))
+                    SectionHeader(stringResource(R.string.integrity_section_consistency), horizontalPadding = 16.dp)
                     CheckGroup(consistency, expandedIds) { id ->
                         expandedIds = if (id in expandedIds) expandedIds - id else expandedIds + id
                     }
                 }
 
-                SectionHeader(stringResource(R.string.integrity_section_attestation))
+                SectionHeader(stringResource(R.string.integrity_section_attestation), horizontalPadding = 16.dp)
                 CheckGroup(hardware, expandedIds) { id ->
                     expandedIds = if (id in expandedIds) expandedIds - id else expandedIds + id
                 }
@@ -196,23 +198,26 @@ fun IntegrityScreen(
 @Composable
 private fun LevelCard(report: IntegrityReport?, rescanning: Boolean) {
     val level = report?.level
+    val palette = iosPalette
     val container = when (level) {
         IntegrityLevel.COMPROMISED -> MaterialTheme.colorScheme.errorContainer
         IntegrityLevel.SUSPICIOUS -> MaterialTheme.colorScheme.tertiaryContainer
         IntegrityLevel.UNVERIFIED -> MaterialTheme.colorScheme.secondaryContainer
         IntegrityLevel.CLEAN -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant
+        else -> palette.cardBackground
     }
     val onContainer = when (level) {
         IntegrityLevel.COMPROMISED -> MaterialTheme.colorScheme.onErrorContainer
         IntegrityLevel.SUSPICIOUS -> MaterialTheme.colorScheme.onTertiaryContainer
         IntegrityLevel.UNVERIFIED -> MaterialTheme.colorScheme.onSecondaryContainer
         IntegrityLevel.CLEAN -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> palette.secondaryLabel
     }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = container),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = container,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -229,8 +234,7 @@ private fun LevelCard(report: IntegrityReport?, rescanning: Boolean) {
                 )
                 Text(
                     text = integrityLevelLabel(level),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                     color = onContainer
                 )
                 val descLevel = level
@@ -248,7 +252,7 @@ private fun LevelCard(report: IntegrityReport?, rescanning: Boolean) {
                     Text(
                         text = stringResource(R.string.integrity_checked_at, checked),
                         style = MaterialTheme.typography.labelSmall,
-                        color = onContainer,
+                        color = onContainer.copy(alpha = 0.85f),
                         modifier = Modifier.padding(top = 8.dp)
                     )
                 }
@@ -277,14 +281,19 @@ private fun CheckGroup(
     onToggle: (String) -> Unit
 ) {
     if (checks.isEmpty()) return
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = iosPalette.cardBackground,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-            for (check in checks) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            checks.forEachIndexed { index, check ->
                 CheckRow(check, expanded = check.id in expandedIds) { onToggle(check.id) }
+                if (index < checks.lastIndex) {
+                    IosHairline(startInset = 16.dp)
+                }
             }
         }
     }
@@ -301,7 +310,7 @@ private fun CheckRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onToggle)
-            .padding(vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         AdaptiveTrailingRow(
             modifier = Modifier.fillMaxWidth(),
@@ -316,15 +325,15 @@ private fun CheckRow(
             Text(
                 text = integrityCheckTitle(check.id),
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                color = iosPalette.label
             )
         }
         if (expanded && check.detail.isNotBlank()) {
             Text(
                 text = check.detail,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
+                color = iosPalette.secondaryLabel,
+                modifier = Modifier.padding(top = 6.dp)
             )
         }
     }
@@ -338,9 +347,12 @@ private fun RevocationCard(
     failed: Boolean,
     onRefresh: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    val palette = iosPalette
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = palette.cardBackground,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 16.dp)
@@ -348,32 +360,29 @@ private fun RevocationCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.integrity_k3_data_label),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.label
             )
             Text(
                 text = dataDate?.let { stringResource(R.string.integrity_k3_data_date, it) }
                     ?: stringResource(R.string.integrity_k3_data_builtin),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 2.dp)
+                color = palette.secondaryLabel,
+                modifier = Modifier.padding(top = 2.dp, bottom = 10.dp)
             )
-            TextButton(onClick = onRefresh, enabled = !refreshing) {
-                Text(
-                    if (refreshing) stringResource(R.string.integrity_refresh_running)
-                    else stringResource(R.string.integrity_refresh_data)
-                )
-            }
+            IosTintedButton(
+                text = if (refreshing) stringResource(R.string.integrity_refresh_running)
+                else stringResource(R.string.integrity_refresh_data),
+                enabled = !refreshing,
+                onClick = onRefresh
+            )
             val msg = message
             if (msg != null) {
                 Text(
                     text = msg,
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (failed) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.primary
-                    }
+                    color = if (failed) palette.destructive else palette.accent,
+                    modifier = Modifier.padding(top = 8.dp)
                 )
             }
         }
@@ -401,10 +410,8 @@ private fun CopyReportButton(report: IntegrityReport, onCopy: (String) -> Unit) 
         }
         text.appendLine()
     }
-    OutlinedButton(
-        onClick = { onCopy(text.toString()) },
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Text(label)
-    }
+    IosTintedButton(
+        text = label,
+        onClick = { onCopy(text.toString()) }
+    )
 }

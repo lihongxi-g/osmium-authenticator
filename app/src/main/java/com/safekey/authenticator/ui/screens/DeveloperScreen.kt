@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,15 +19,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,14 +45,21 @@ import com.safekey.authenticator.data.AppSettings
 import com.safekey.authenticator.security.KeystoreTools
 import com.safekey.authenticator.security.RootState
 import com.safekey.authenticator.ui.components.AppIcons
-import com.safekey.authenticator.ui.components.UpdateAvailableDialog
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosGroupedCard
+import com.safekey.authenticator.ui.components.IosGroupedList
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosTextField
 import com.safekey.authenticator.ui.components.SectionHeader
 import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
-import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.components.UpdateAvailableDialog
 import com.safekey.authenticator.ui.components.integrityCheckTitle
 import com.safekey.authenticator.ui.components.integrityStatusColor
+import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.dev.DevStrings
+import com.safekey.authenticator.ui.theme.iosPalette
 import com.safekey.authenticator.update.UpdateChecker
 import com.safekey.authenticator.update.UpdateInfo
 import kotlinx.coroutines.Dispatchers
@@ -169,228 +175,227 @@ fun DeveloperScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
+                .padding(bottom = 24.dp)
         ) {
             val report = rootReport
+            val palette = iosPalette
 
-            SectionHeader(dev.rootStatusLabel)
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Text(
-                    text = when {
-                        report == null -> dev.rootStatusUnknown
-                        report.compromised -> dev.rootStatusDetected
-                        else -> dev.rootStatusClean
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (report?.compromised == true) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
+            SectionHeader(dev.rootStatusLabel, topSpacing = 8.dp)
+            IosGroupedCard {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(
+                        text = when {
+                            report == null -> dev.rootStatusUnknown
+                            report.compromised -> dev.rootStatusDetected
+                            else -> dev.rootStatusClean
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (report?.compromised == true) {
+                            palette.destructive
+                        } else {
+                            palette.label
+                        }
+                    )
+                    if (report != null) {
+                        Text(
+                            text = dev.lastChecked.replace(
+                                "%s",
+                                SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+                                    .format(Date(report.checkedAt))
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.secondaryLabel,
+                            modifier = Modifier.padding(top = 2.dp)
+                        )
                     }
-                )
-                if (report != null) {
-                    Text(
-                        text = dev.lastChecked.replace(
-                            "%s",
-                            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
-                                .format(Date(report.checkedAt))
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                }
-                if (report?.compromised == true) {
-                    Text(
-                        text = if (settings.devDisableRootSecurity) {
-                            dev.restrictionLifted
-                        } else {
-                            dev.restrictionActive
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (settings.devDisableRootSecurity) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
+                    if (report?.compromised == true) {
+                        Text(
+                            text = if (settings.devDisableRootSecurity) {
+                                dev.restrictionLifted
+                            } else {
+                                dev.restrictionActive
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (settings.devDisableRootSecurity) {
+                                palette.accent
+                            } else {
+                                palette.destructive
+                            },
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
 
-            SettingRow(
-                icon = AppIcons.Search,
-                title = dev.runRootCheck,
-                description = if (scanning) dev.scanning else dev.runRootCheckDesc,
-                onClick = {
-                    if (!scanning) {
-                        scanning = true
-                        scope.launch {
-                            RootState.refresh(context, force = true)
-                            scanning = false
-                            showReport = true
-                        }
-                    }
-                }
-            )
+            Spacer(Modifier.height(16.dp))
 
-            SettingRow(
-                icon = AppIcons.Refresh,
-                title = dev.previewUpdate,
-                description = if (updatePreviewLoading) dev.scanning else dev.previewUpdateDesc,
-                onClick = {
-                    if (!updatePreviewLoading) {
-                        updatePreviewLoading = true
-                        scope.launch {
-                            val info = withContext(Dispatchers.IO) { UpdateChecker.fetchLatest() }
-                            updatePreviewLoading = false
-                            if (info != null) {
-                                updatePreview = info
-                            } else {
-                                vm.showToast(dev.previewUpdateFailed)
+            IosGroupedList(
+                rows = listOf(
+                    {
+                        SettingRow(
+                            icon = AppIcons.Search,
+                            badgeColor = palette.accent,
+                            title = dev.runRootCheck,
+                            description = if (scanning) dev.scanning else dev.runRootCheckDesc,
+                            showChevron = true,
+                            grouped = true,
+                            onClick = {
+                                if (!scanning) {
+                                    scanning = true
+                                    scope.launch {
+                                        RootState.refresh(context, force = true)
+                                        scanning = false
+                                        showReport = true
+                                    }
+                                }
                             }
-                        }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.Refresh,
+                            badgeColor = palette.teal,
+                            title = dev.previewUpdate,
+                            description = if (updatePreviewLoading) dev.scanning else dev.previewUpdateDesc,
+                            showChevron = true,
+                            grouped = true,
+                            onClick = {
+                                if (!updatePreviewLoading) {
+                                    updatePreviewLoading = true
+                                    scope.launch {
+                                        val info = withContext(Dispatchers.IO) { UpdateChecker.fetchLatest() }
+                                        updatePreviewLoading = false
+                                        if (info != null) {
+                                            updatePreview = info
+                                        } else {
+                                            vm.showToast(dev.previewUpdateFailed)
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.VpnKey,
+                            badgeColor = palette.indigo,
+                            title = dev.keystoreStatus,
+                            description = if (keystoreLoading) dev.scanning else dev.keystoreStatusDesc,
+                            showChevron = true,
+                            grouped = true,
+                            onClick = {
+                                showKeystore = true
+                                keystoreLoading = true
+                                keystoreStatus = null
+                                scope.launch {
+                                    keystoreStatus = KeystoreTools.status(context)
+                                    keystoreLoading = false
+                                }
+                            }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.Warning,
+                            badgeColor = palette.orange,
+                            title = dev.disableRootSecurity,
+                            description = dev.disableRootSecurityDesc,
+                            trailing = { DevStateText(settings.devDisableRootSecurity, dev) },
+                            grouped = true,
+                            onClick = {
+                                if (settings.devDisableRootSecurity) {
+                                    // Turning the restrictions back ON needs no ceremony.
+                                    vm.setDevDisableRootSecurity(false)
+                                } else {
+                                    openCeremony("disable")
+                                }
+                            }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.FileUpload,
+                            badgeColor = palette.destructive,
+                            title = dev.plaintextExport,
+                            description = dev.plaintextExportDesc,
+                            trailing = { DevStateText(settings.devPlaintextExport, dev) },
+                            grouped = true,
+                            onClick = {
+                                if (settings.devPlaintextExport) {
+                                    vm.setDevPlaintextExport(false)
+                                } else {
+                                    openCeremony("plaintext")
+                                }
+                            }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.Refresh,
+                            badgeColor = palette.purple,
+                            title = dev.reencrypt,
+                            description = if (reencrypting) dev.reencryptRunning else dev.reencryptDesc,
+                            showChevron = true,
+                            grouped = true,
+                            onClick = { if (!reencrypting) openCeremony("reencrypt") }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.Visibility,
+                            badgeColor = palette.gray,
+                            title = dev.hideFeatures,
+                            description = dev.hideFeaturesDesc,
+                            showChevron = true,
+                            grouped = true,
+                            onClick = { showHideList = true }
+                        )
+                    },
+                    {
+                        SettingRow(
+                            icon = AppIcons.Info,
+                            badgeColor = palette.green,
+                            title = dev.detailedLogging,
+                            description = dev.detailedLoggingDesc,
+                            trailing = { DevStateText(settings.devDetailedLogging, dev) },
+                            grouped = true,
+                            onClick = { vm.setDevDetailedLogging(!settings.devDetailedLogging) }
+                        )
                     }
-                }
+                )
             )
 
-            SettingRow(
-                icon = AppIcons.VpnKey,
-                title = dev.keystoreStatus,
-                description = if (keystoreLoading) dev.scanning else dev.keystoreStatusDesc,
-                onClick = {
-                    showKeystore = true
-                    keystoreLoading = true
-                    keystoreStatus = null
-                    scope.launch {
-                        keystoreStatus = KeystoreTools.status(context)
-                        keystoreLoading = false
+            Spacer(Modifier.height(20.dp))
+
+            IosGroupedList(
+                rows = listOf(
+                    {
+                        SettingRow(
+                            icon = AppIcons.ChevronLeft,
+                            badgeColor = palette.destructive,
+                            title = dev.exitDevMode,
+                            description = dev.exitDevModeDesc,
+                            destructive = true,
+                            grouped = true,
+                            onClick = { openCeremony("exit") }
+                        )
                     }
-                }
+                )
             )
-
-            SettingRow(
-                icon = AppIcons.Warning,
-                title = dev.disableRootSecurity,
-                description = dev.disableRootSecurityDesc,
-                trailing = { DevStateText(settings.devDisableRootSecurity, dev) },
-                onClick = {
-                    if (settings.devDisableRootSecurity) {
-                        // Turning the restrictions back ON needs no ceremony.
-                        vm.setDevDisableRootSecurity(false)
-                    } else {
-                        openCeremony("disable")
-                    }
-                }
-            )
-
-            SettingRow(
-                icon = AppIcons.FileUpload,
-                title = dev.plaintextExport,
-                description = dev.plaintextExportDesc,
-                trailing = { DevStateText(settings.devPlaintextExport, dev) },
-                onClick = {
-                    if (settings.devPlaintextExport) {
-                        vm.setDevPlaintextExport(false)
-                    } else {
-                        openCeremony("plaintext")
-                    }
-                }
-            )
-
-            SettingRow(
-                icon = AppIcons.Refresh,
-                title = dev.reencrypt,
-                description = if (reencrypting) dev.reencryptRunning else dev.reencryptDesc,
-                onClick = { if (!reencrypting) openCeremony("reencrypt") }
-            )
-
-            SettingRow(
-                icon = AppIcons.Visibility,
-                title = dev.hideFeatures,
-                description = dev.hideFeaturesDesc,
-                onClick = { showHideList = true }
-            )
-
-
-            SettingRow(
-                icon = AppIcons.Info,
-                title = dev.detailedLogging,
-                description = dev.detailedLoggingDesc,
-                trailing = { DevStateText(settings.devDetailedLogging, dev) },
-                onClick = { vm.setDevDetailedLogging(!settings.devDetailedLogging) }
-            )
-
-            Spacer(Modifier.height(24.dp))
-
-            SettingRow(
-                icon = AppIcons.ArrowBack,
-                title = dev.exitDevMode,
-                description = dev.exitDevModeDesc,
-                onClick = { openCeremony("exit") }
-            )
-
-            Spacer(Modifier.height(24.dp))
         }
     }
 
     // ------------------------------------------------------------ report dialog
 
     if (showReport) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(dev.reportTitle) },
-            text = {
-                val report = rootReport
-                if (report == null) {
-                    Text(dev.reportEmpty)
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .heightIn(max = 420.dp)
-                            .verticalScroll(rememberScrollState())
-                    ) {
-                        Text(
-                            text = dev.reportHint,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        report.checks.forEach { s ->
-                            Row(modifier = Modifier.padding(vertical = 3.dp)) {
-                                Text(
-                                    text = if (s.hit) dev.hitLabel else dev.missLabel,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = integrityStatusColor(s.hit, s.severity),
-                                    modifier = Modifier.width(64.dp)
-                                )
-                                Column {
-                                    // A quiet check reads PASS — the severity
-                                    // classes are firing weights, not verdicts
-                                    // for checks that did not fire.
-                                    val status = if (s.hit) s.severity.name else "PASS"
-                                    Text(
-                                        text = "${integrityCheckTitle(s.id)}  [$status]",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = integrityStatusColor(s.hit, s.severity)
-                                    )
-                                    if (s.detail.isNotBlank()) {
-                                        Text(
-                                            text = s.detail,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                Row {
-                    TextButton(onClick = {
-                        val report = rootReport
-                        if (report != null) {
+        val report = rootReport
+        IosAlertDialog(
+            title = dev.reportTitle,
+            actions = listOfNotNull(
+                if (report != null) {
+                    IosDialogAction(
+                        label = dev.copy,
+                        onClick = {
                             val text = buildString {
                                 appendLine("Osmium root report")
                                 appendLine("checkedAt=${report.checkedAt}")
@@ -406,52 +411,108 @@ fun DeveloperScreen(
                             cm.setPrimaryClip(ClipData.newPlainText("Osmium root report", text))
                             vm.showToast(dev.copied)
                         }
-                    }) { Text(dev.copy) }
-                    TextButton(onClick = { showReport = false }) { Text(dev.close) }
+                    )
+                } else null,
+                IosDialogAction(
+                    label = dev.close,
+                    bold = true,
+                    onClick = { showReport = false }
+                )
+            )
+        ) {
+            if (report == null) {
+                Text(dev.reportEmpty, style = MaterialTheme.typography.bodyMedium, color = iosPalette.secondaryLabel)
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 380.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = dev.reportHint,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = iosPalette.secondaryLabel
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    report.checks.forEach { s ->
+                        Row(modifier = Modifier.padding(vertical = 2.dp)) {
+                            Text(
+                                text = if (s.hit) dev.hitLabel else dev.missLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = integrityStatusColor(s.hit, s.severity),
+                                modifier = Modifier.width(58.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                // A quiet check reads PASS — the severity
+                                // classes are firing weights, not verdicts
+                                // for checks that did not fire.
+                                val status = if (s.hit) s.severity.name else "PASS"
+                                Text(
+                                    text = "${integrityCheckTitle(s.id)}  [$status]",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = integrityStatusColor(s.hit, s.severity)
+                                )
+                                if (s.detail.isNotBlank()) {
+                                    Text(
+                                        text = s.detail,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = iosPalette.secondaryLabel
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 
     // ---------------------------------------------------------- keystore dialog
 
     if (showKeystore) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(dev.keystoreStatus) },
-            text = {
-                val ks = keystoreStatus
-                if (ks == null) {
-                    Text(dev.scanning)
-                } else {
-                    Column {
-                        KvRow(dev.ksAlias, ks.alias)
-                        if (ks.present) {
-                            val level = buildString {
-                                append(ks.securityLevel ?: "—")
-                                ks.keySize?.let {
-                                    append(" · ")
-                                    append(it)
-                                    append(" bit")
-                                }
+        val ks = keystoreStatus
+        IosAlertDialog(
+            title = dev.keystoreStatus,
+            actions = listOf(
+                IosDialogAction(
+                    label = dev.close,
+                    bold = true,
+                    onClick = { showKeystore = false }
+                )
+            )
+        ) {
+            if (ks == null) {
+                Text(dev.scanning, style = MaterialTheme.typography.bodyMedium, color = iosPalette.secondaryLabel)
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    KvRow(dev.ksAlias, ks.alias)
+                    if (ks.present) {
+                        val level = buildString {
+                            append(ks.securityLevel ?: "—")
+                            ks.keySize?.let {
+                                append(" · ")
+                                append(it)
+                                append(" bit")
                             }
-                            KvRow(dev.ksSecurityLevel, level)
-                        } else {
-                            KvRow(dev.ksPresent, dev.ksMissing)
                         }
-                        KvRow(dev.ksSelfTest, if (ks.roundtripOk == true) dev.ksOk else dev.ksFail)
-                        KvRow(
-                            dev.ksDbFields,
-                            "${ks.rowsOk}/${ks.accountCount} · " +
-                                if (ks.rowsOk == ks.accountCount) dev.ksAllEncrypted else dev.ksIssuesFound
-                        )
+                        KvRow(dev.ksSecurityLevel, level)
+                    } else {
+                        KvRow(dev.ksPresent, dev.ksMissing)
                     }
+                    KvRow(dev.ksSelfTest, if (ks.roundtripOk == true) dev.ksOk else dev.ksFail)
+                    KvRow(
+                        dev.ksDbFields,
+                        "${ks.rowsOk}/${ks.accountCount} · " +
+                            if (ks.rowsOk == ks.accountCount) dev.ksAllEncrypted else dev.ksIssuesFound
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showKeystore = false }) { Text(dev.close) }
             }
-        )
+        }
     }
 
     // ------------------------------------------------------- hide entries dialog
@@ -459,52 +520,62 @@ fun DeveloperScreen(
     if (showHideList) {
         val current = settings.devHiddenFeatures
         var checked by remember { mutableStateOf(current) }
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(dev.hideFeatures) },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 420.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Text(
-                        text = dev.hideHint,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    HIDEABLE_ITEMS.forEach { (id, labelRes) ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    checked = if (id in checked) checked - id else checked + id
-                                }
-                        ) {
-                            Checkbox(
-                                checked = id in checked,
-                                onCheckedChange = { on ->
-                                    checked = if (on) checked + id else checked - id
-                                }
-                            )
-                            Text(text = stringResource(labelRes))
-                        }
+        IosAlertDialog(
+            title = dev.hideFeatures,
+            actions = listOf(
+                IosDialogAction(
+                    label = dev.cancel,
+                    onClick = { showHideList = false }
+                ),
+                IosDialogAction(
+                    label = dev.confirm,
+                    bold = true,
+                    onClick = {
+                        vm.setDevHiddenFeatures(checked)
+                        vm.showToast(dev.hideSaved)
+                        showHideList = false
+                    }
+                )
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Text(
+                    text = dev.hideHint,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = iosPalette.secondaryLabel
+                )
+                Spacer(Modifier.height(8.dp))
+                HIDEABLE_ITEMS.forEach { (id, labelRes) ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                checked = if (id in checked) checked - id else checked + id
+                            }
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Checkbox(
+                            checked = id in checked,
+                            onCheckedChange = { on ->
+                                checked = if (on) checked + id else checked - id
+                            },
+                            colors = CheckboxDefaults.colors(checkedColor = iosPalette.accent)
+                        )
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = iosPalette.label
+                        )
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    vm.setDevHiddenFeatures(checked)
-                    vm.showToast(dev.hideSaved)
-                    showHideList = false
-                }) { Text(dev.confirm) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showHideList = false }) { Text(dev.cancel) }
             }
-        )
+        }
     }
 
     // Developer preview of the update dialog (release notes of the newest
@@ -532,109 +603,134 @@ fun DeveloperScreen(
     val target = ceremony
     if (target != null && !showPinEntry) {
         when (ceremonyStage) {
-            0 -> AlertDialog(
-                onDismissRequest = {},
-                title = { Text(dev.verifyTitle) },
-                text = {
-                    Column {
-                        if (onRequireBiometric != null) {
-                            DevOptionRow(AppIcons.Fingerprint, stringResource(R.string.verify_biometric)) {
-                                onRequireBiometric { afterAuth() }
-                            }
-                        }
-                        if (onRequireCredential != null) {
-                            DevOptionRow(AppIcons.Security, stringResource(R.string.verify_credential)) {
-                                onRequireCredential { afterAuth() }
-                            }
-                        }
-                        if (vm.hasLocalPin()) {
-                            DevOptionRow(AppIcons.Keyboard, stringResource(R.string.verify_pin)) {
-                                pinError = null
-                                showPinEntry = true
-                            }
+            0 -> IosAlertDialog(
+                title = dev.verifyTitle,
+                actions = listOf(
+                    IosDialogAction(
+                        label = dev.cancel,
+                        onClick = { resetCeremony() }
+                    )
+                )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (onRequireBiometric != null) {
+                        DevOptionRow(AppIcons.Fingerprint, stringResource(R.string.verify_biometric)) {
+                            onRequireBiometric { afterAuth() }
                         }
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = { resetCeremony() }) { Text(dev.cancel) }
+                    if (onRequireCredential != null) {
+                        if (onRequireBiometric != null) IosHairline(startInset = 32.dp)
+                        DevOptionRow(AppIcons.Security, stringResource(R.string.verify_credential)) {
+                            onRequireCredential { afterAuth() }
+                        }
+                    }
+                    if (vm.hasLocalPin()) {
+                        if (onRequireBiometric != null || onRequireCredential != null) IosHairline(startInset = 32.dp)
+                        DevOptionRow(AppIcons.Keyboard, stringResource(R.string.verify_pin)) {
+                            pinError = null
+                            showPinEntry = true
+                        }
+                    }
                 }
-            )
+            }
 
-            1 -> AlertDialog(
-                onDismissRequest = {},
-                title = { Text(dev.disclaimerTitle) },
-                text = {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        Text(text = dev.disclaimerBody, style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.height(12.dp))
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { disclaimerAccepted = !disclaimerAccepted }
-                        ) {
-                            Checkbox(
-                                checked = disclaimerAccepted,
-                                onCheckedChange = { disclaimerAccepted = it }
-                            )
-                            Text(text = dev.disclaimerAccept, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(
+            1 -> IosAlertDialog(
+                title = dev.disclaimerTitle,
+                actions = listOf(
+                    IosDialogAction(
+                        label = dev.cancel,
+                        onClick = { resetCeremony() }
+                    ),
+                    IosDialogAction(
+                        label = dev.continueLabel,
+                        bold = true,
                         enabled = disclaimerAccepted,
                         onClick = { ceremonyStage = 2 }
-                    ) { Text(dev.continueLabel) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { resetCeremony() }) { Text(dev.cancel) }
+                    )
+                )
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = dev.disclaimerBody,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = iosPalette.secondaryLabel
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { disclaimerAccepted = !disclaimerAccepted }
+                    ) {
+                        Checkbox(
+                            checked = disclaimerAccepted,
+                            onCheckedChange = { disclaimerAccepted = it },
+                            colors = CheckboxDefaults.colors(checkedColor = iosPalette.accent)
+                        )
+                        Text(
+                            text = dev.disclaimerAccept,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = iosPalette.label
+                        )
+                    }
                 }
-            )
+            }
 
             2 -> {
                 val phrase = ceremonyPhrase()
-                AlertDialog(
-                    onDismissRequest = {},
-                    title = { Text(dev.phraseTitle) },
-                    text = {
-                        Column {
-                            Text(
-                                text = dev.phraseInstruction,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(text = phrase, style = MaterialTheme.typography.titleMedium)
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = phraseInput,
-                                onValueChange = {
-                                    phraseInput = it
-                                    phraseError = false
-                                },
-                                singleLine = true,
-                                isError = phraseError,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            if (phraseError) {
-                                Text(
-                                    text = dev.phraseMismatch,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.error
-                                )
+                IosAlertDialog(
+                    title = dev.phraseTitle,
+                    actions = listOf(
+                        IosDialogAction(
+                            label = dev.cancel,
+                            onClick = { resetCeremony() }
+                        ),
+                        IosDialogAction(
+                            label = dev.enable,
+                            bold = true,
+                            onClick = {
+                                if (phraseInput.trim() == phrase) finishCeremony() else phraseError = true
                             }
+                        )
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = dev.phraseInstruction,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = iosPalette.secondaryLabel
+                        )
+                        Text(
+                            text = phrase,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = iosPalette.label
+                        )
+                        IosTextField(
+                            value = phraseInput,
+                            onValueChange = {
+                                phraseInput = it
+                                phraseError = false
+                            },
+                            singleLine = true,
+                            isError = phraseError
+                        )
+                        if (phraseError) {
+                            Text(
+                                text = dev.phraseMismatch,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = iosPalette.destructive
+                            )
                         }
-                    },
-                    confirmButton = {
-                        TextButton(onClick = {
-                            if (phraseInput.trim() == phrase) finishCeremony() else phraseError = true
-                        }) { Text(dev.enable) }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { resetCeremony() }) { Text(dev.cancel) }
                     }
-                )
+                }
             }
         }
     }

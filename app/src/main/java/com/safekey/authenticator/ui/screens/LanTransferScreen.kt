@@ -397,7 +397,11 @@ private fun SendTabContent(
                             modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RadioButton(selected = selected, onClick = { selectedDevice = dev })
+                            RadioButton(
+                                selected = selected,
+                                enabled = block == null,
+                                onClick = if (block == null) { { selectedDevice = dev } } else null
+                            )
                             Spacer(Modifier.width(8.dp))
                             Column {
                                 Text(

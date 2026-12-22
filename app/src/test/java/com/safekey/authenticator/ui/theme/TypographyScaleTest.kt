@@ -4,6 +4,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
@@ -14,13 +15,17 @@ class TypographyScaleTest {
     @Test
     fun `font size and line height are multiplied`() {
         val scaled = AppTypography.scaledTo(1.3f)
-        assertEquals(24f * 1.3f, scaled.headlineSmall.fontSize.value, 0.01f)
-        assertEquals(32f * 1.3f, scaled.headlineSmall.lineHeight.value, 0.01f)
+        assertEquals(AppTypography.headlineSmall.fontSize.value * 1.3f, scaled.headlineSmall.fontSize.value, 0.01f)
+        assertEquals(AppTypography.headlineSmall.lineHeight.value * 1.3f, scaled.headlineSmall.lineHeight.value, 0.01f)
     }
 
     @Test
     fun `letter spacing is multiplied too`() {
-        val scaled = AppTypography.scaledTo(1.3f)
+        val base = Typography(
+            bodyLarge = TextStyle(letterSpacing = 0.5f.sp),
+            titleMedium = TextStyle(letterSpacing = 0.1f.sp)
+        )
+        val scaled = base.scaledTo(1.3f)
         assertEquals(0.5f * 1.3f, scaled.bodyLarge.letterSpacing.value, 0.01f)
         assertEquals(0.1f * 1.3f, scaled.titleMedium.letterSpacing.value, 0.01f)
     }

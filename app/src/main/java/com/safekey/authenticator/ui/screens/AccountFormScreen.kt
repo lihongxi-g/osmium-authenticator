@@ -1,6 +1,7 @@
 package com.safekey.authenticator.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,11 +10,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,25 +26,30 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.model.Account
-import com.safekey.authenticator.model.Tag
 import com.safekey.authenticator.totp.Base32
-import com.safekey.authenticator.totp.OtpUriParser
 import com.safekey.authenticator.totp.ParsedOtpUri
 import com.safekey.authenticator.ui.components.AccountIcon
+import com.safekey.authenticator.ui.components.IosDisclosureChevron
+import com.safekey.authenticator.ui.components.IosGroupedCard
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosPrimaryButton
+import com.safekey.authenticator.ui.components.IosSegmentedControl
+import com.safekey.authenticator.ui.components.IosTagPill
+import com.safekey.authenticator.ui.components.IosTextField
+import com.safekey.authenticator.ui.components.SectionHeader
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.navigation.Screen
+import com.safekey.authenticator.ui.theme.iosPalette
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountFormScreen(
     vm: MainViewModel,
@@ -58,13 +62,10 @@ fun AccountFormScreen(
     val availableTags by vm.tags.collectAsState()
     val settings by vm.settings.collectAsState()
     val context = LocalContext.current
+    val palette = iosPalette
     val editing = accountId != null
     val editingAccount = existing.firstOrNull { it.id == accountId }
 
-    // The draft is saveable on purpose: the lock gate (and the language
-    // recreate) disposes this screen, and a half-filled manual-add form used to
-    // come back completely blank — e.g. after switching to the browser for the
-    // setup key. SaveableStateHolder in MainActivity keeps it alive.
     var issuer by rememberSaveable { mutableStateOf("") }
     var label by rememberSaveable { mutableStateOf("") }
     var secret by rememberSaveable { mutableStateOf("") }
@@ -72,8 +73,6 @@ fun AccountFormScreen(
     var digits by rememberSaveable { mutableStateOf(6) }
     var period by rememberSaveable { mutableStateOf("30") }
     var type by rememberSaveable { mutableStateOf(Account.TYPE_TOTP) }
-    // HOTP starting counter, kept as text so the field can be cleared
-    // (empty ⇒ 0). Digits-only, capped at 15 chars (Long.MAX is 19 digits).
     var counterText by rememberSaveable { mutableStateOf("0") }
     var selectedTagIds by rememberSaveable(
         stateSaver = Saver<Set<String>, String>(
@@ -84,8 +83,6 @@ fun AccountFormScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var initialized by rememberSaveable { mutableStateOf(false) }
 
-    // Initialize from the account being edited — only once per screen instance,
-    // otherwise a restored draft would be overwritten by the stored values.
     LaunchedEffect(accountId) {
         if (initialized) return@LaunchedEffect
         if (accountId != null) {
@@ -114,12 +111,8 @@ fun AccountFormScreen(
         initialized = true
     }
 
-    // Paste mode: try to parse the clipboard as otpauth:// on first open
-    if (prefillUri == null && accountId == null && !initialized) {
-        // nothing — wait for the LaunchedEffect above
-    }
-
     Scaffold(
+        containerColor = palette.groupedBackground,
         topBar = {
             SimpleTopBar(
                 title = stringResource(if (editing) R.string.edit else R.string.add_account),
@@ -131,185 +124,188 @@ fun AccountFormScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
-                value = issuer,
-                onValueChange = { issuer = it },
-                label = { Text(stringResource(R.string.issuer_label)) },
-                placeholder = { Text("Google") },
-                singleLine = true,
-                isError = error != null && issuer.isBlank(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = label,
-                onValueChange = { label = it },
-                label = { Text(stringResource(R.string.account_name_label)) },
-                placeholder = { Text("example@gmail.com") },
-                singleLine = true,
-                isError = error != null && label.isBlank(),
-                modifier = Modifier.fillMaxWidth()
-            )
-            OutlinedTextField(
-                value = secret,
-                onValueChange = { secret = it.uppercase() },
-                label = { Text(stringResource(R.string.secret_label)) },
-                placeholder = { Text("JBSWY3DPEHPK3PXP") },
-                singleLine = true,
-                isError = error != null && !Base32.isValid(secret),
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (error != null) {
-                Text(
-                    text = error ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.error
-                )
+            Spacer(Modifier.height(12.dp))
+            IosGroupedCard {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    FormFieldLabel(stringResource(R.string.issuer_label))
+                    IosTextField(
+                        value = issuer,
+                        onValueChange = { issuer = it },
+                        placeholder = "Google",
+                        isError = error != null && issuer.isBlank()
+                    )
+                    FormFieldLabel(stringResource(R.string.account_name_label))
+                    IosTextField(
+                        value = label,
+                        onValueChange = { label = it },
+                        placeholder = "example@gmail.com",
+                        isError = error != null && label.isBlank()
+                    )
+                    FormFieldLabel(stringResource(R.string.secret_label))
+                    IosTextField(
+                        value = secret,
+                        onValueChange = { secret = it.uppercase() },
+                        placeholder = "JBSWY3DPEHPK3PXP",
+                        isError = error != null && !Base32.isValid(secret)
+                    )
+                    if (error != null) {
+                        Text(
+                            text = error ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = palette.destructive
+                        )
+                    }
+                }
             }
 
             if (editingAccount != null) {
-                Text(
-                    text = stringResource(R.string.icon_row_title),
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(MaterialTheme.shapes.medium)
-                        .clickable {
-                            vm.nav.push(
-                                Screen.IconPicker(editingAccount.id, editingAccount.issuer)
+                SectionHeader(stringResource(R.string.icon_row_title))
+                IosGroupedCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                vm.nav.push(
+                                    Screen.IconPicker(editingAccount.id, editingAccount.issuer)
+                                )
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                    ) {
+                        if (editingAccount.hasIcon) {
+                            AccountIcon(
+                                account = editingAccount,
+                                size = 38.dp,
+                                modifier = Modifier.padding(end = 12.dp)
                             )
                         }
-                        .padding(vertical = 8.dp)
+                        Text(
+                            text = stringResource(
+                                if (editingAccount.hasIcon) R.string.icon_row_change
+                                else R.string.icon_row_none
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = palette.accent,
+                            modifier = Modifier.weight(1f)
+                        )
+                        IosDisclosureChevron()
+                    }
+                }
+            }
+
+            SectionHeader(stringResource(R.string.account_type_label))
+            IosGroupedCard {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (editingAccount.hasIcon) {
-                        AccountIcon(
-                            account = editingAccount,
-                            size = 40.dp,
-                            modifier = Modifier.padding(end = 12.dp)
-                        )
-                    }
-                    Text(
-                        text = stringResource(
-                            if (editingAccount.hasIcon) R.string.icon_row_change
-                            else R.string.icon_row_none
+                    IosSegmentedControl(
+                        options = listOf(
+                            Account.TYPE_TOTP to stringResource(R.string.account_type_totp),
+                            Account.TYPE_HOTP to stringResource(R.string.account_type_hotp)
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        selected = type,
+                        onSelect = { type = it }
                     )
-                }
-            }
 
-            Text(
-                text = stringResource(R.string.account_type_label),
-                style = MaterialTheme.typography.labelLarge
-            )
-            Row {
-                FilterChip(
-                    selected = type == Account.TYPE_TOTP,
-                    onClick = { type = Account.TYPE_TOTP },
-                    label = { Text(stringResource(R.string.account_type_totp)) },
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-                FilterChip(
-                    selected = type == Account.TYPE_HOTP,
-                    onClick = { type = Account.TYPE_HOTP },
-                    label = { Text(stringResource(R.string.account_type_hotp)) }
-                )
-            }
-
-            if (type == Account.TYPE_HOTP) {
-                OutlinedTextField(
-                    value = counterText,
-                    onValueChange = { counterText = it.filter(Char::isDigit).take(15) },
-                    label = { Text(stringResource(R.string.hotp_counter_label)) },
-                    supportingText = { Text(stringResource(R.string.hotp_counter_hint)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Text(
-                text = stringResource(R.string.algorithm_label),
-                style = MaterialTheme.typography.labelLarge
-            )
-            Text(
-                text = stringResource(R.string.algorithm_hint),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Account.SUPPORTED_ALGORITHMS.forEach { algo ->
-                    FilterChip(
-                        selected = algorithm == algo,
-                        onClick = { algorithm = algo },
-                        label = { Text(algo) }
-                    )
-                }
-            }
-
-            Text(
-                text = stringResource(R.string.digits_label),
-                style = MaterialTheme.typography.labelLarge
-            )
-            if (editingAccount?.isSteam == true) {
-                // Steam Guard is always 5 chars — the digits picker doesn't apply
-                Text(
-                    text = "5 (Steam Guard)",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Account.SUPPORTED_DIGITS.forEach { d ->
-                        FilterChip(
-                            selected = digits == d,
-                            onClick = { digits = d },
-                            label = { Text("$d") }
+                    if (type == Account.TYPE_HOTP) {
+                        FormFieldLabel(stringResource(R.string.hotp_counter_label))
+                        IosTextField(
+                            value = counterText,
+                            onValueChange = { counterText = it.filter(Char::isDigit).take(15) },
+                            placeholder = "0",
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                        )
+                        Text(
+                            text = stringResource(R.string.hotp_counter_hint),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.secondaryLabel
                         )
                     }
+
+                    IosHairline()
+                    FormFieldLabel(stringResource(R.string.algorithm_label))
+                    Text(
+                        text = stringResource(R.string.algorithm_hint),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.secondaryLabel
+                    )
+                    IosSegmentedControl(
+                        options = Account.SUPPORTED_ALGORITHMS.map { it to it },
+                        selected = algorithm,
+                        onSelect = { algorithm = it }
+                    )
+
+                    IosHairline()
+                    FormFieldLabel(stringResource(R.string.digits_label))
+                    if (editingAccount?.isSteam == true) {
+                        Text(
+                            text = "5 (Steam Guard)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.secondaryLabel
+                        )
+                    } else {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.horizontalScroll(rememberScrollState())
+                        ) {
+                            Account.SUPPORTED_DIGITS.forEach { d ->
+                                IosTagPill(
+                                    label = "$d",
+                                    selected = digits == d,
+                                    onClick = { digits = d }
+                                )
+                            }
+                        }
+                    }
+
+                    IosHairline()
+                    FormFieldLabel(stringResource(R.string.period_label))
+                    IosTextField(
+                        value = period,
+                        onValueChange = { period = it.filter { c -> c.isDigit() }.take(3) },
+                        placeholder = "30",
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        isError = error != null && (period.toIntOrNull() ?: 0) !in 1..600
+                    )
                 }
             }
-
-            OutlinedTextField(
-                value = period,
-                onValueChange = { period = it.filter { c -> c.isDigit() }.take(3) },
-                label = { Text(stringResource(R.string.period_label)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                isError = error != null && (period.toIntOrNull() ?: 0) !in 1..600,
-                modifier = Modifier.fillMaxWidth()
-            )
 
             if (settings.tagsEnabled && availableTags.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.tag_name),
-                    style = MaterialTheme.typography.labelLarge
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SectionHeader(stringResource(R.string.tag_name))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
                     availableTags.forEach { tag ->
-                        FilterChip(
+                        IosTagPill(
+                            label = tag.name,
                             selected = tag.id in selectedTagIds,
-                            onClick = { selectedTagIds = selectedTagIds.toMutableSet().also { if (!it.add(tag.id)) it.remove(tag.id) } },
-                            label = { Text(tag.name) }
+                            dotColor = com.safekey.authenticator.tags.TagColor.toComposeColor(tag.color),
+                            onClick = {
+                                selectedTagIds = selectedTagIds.toMutableSet().also {
+                                    if (!it.add(tag.id)) it.remove(tag.id)
+                                }
+                            }
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
             }
-            Button(
+
+            Spacer(Modifier.height(22.dp))
+            IosPrimaryButton(
+                text = stringResource(R.string.save),
                 onClick = {
                     val errorId = validate(issuer, label, secret, period)
                     if (errorId == null) {
                         val p = period.toInt()
-                        // Empty counter field = 0; the field only accepts
-                        // digits so a parse failure is impossible after the
-                        // 15-char cap (Long.MAX is 19 digits).
                         val hotpCounter = counterText.toLongOrNull() ?: 0L
                         if (editing && accountId != null) {
                             vm.updateAccount(
@@ -329,12 +325,22 @@ fun AccountFormScreen(
                         error = context.getString(errorId)
                     }
                 },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.save))
-            }
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+            Spacer(Modifier.height(28.dp))
         }
     }
+}
+
+@Composable
+private fun FormFieldLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+        color = iosPalette.secondaryLabel
+    )
 }
 
 private fun validate(issuer: String, label: String, secret: String, period: String): Int? {

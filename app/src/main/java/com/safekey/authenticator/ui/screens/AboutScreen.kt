@@ -2,28 +2,28 @@ package com.safekey.authenticator.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,13 +34,18 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.safekey.authenticator.BuildConfig
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
@@ -51,11 +56,19 @@ import com.safekey.authenticator.legal.LegalLang
 import com.safekey.authenticator.security.AppLog
 import com.safekey.authenticator.security.ClipboardHelper
 import com.safekey.authenticator.ui.components.AppIcons
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosDisclosureChevron
+import com.safekey.authenticator.ui.components.IosGroupedList
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosIconBadge
+import com.safekey.authenticator.ui.components.SectionHeader
 import com.safekey.authenticator.ui.components.SimpleTopBar
-import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.components.UpdateAvailableDialog
+import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.dev.DevStrings
 import com.safekey.authenticator.ui.navigation.Screen
+import com.safekey.authenticator.ui.theme.iosPalette
 import com.safekey.authenticator.update.UpdateChecker
 import com.safekey.authenticator.update.UpdateInfo
 import com.safekey.authenticator.update.UpdateResult
@@ -63,7 +76,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutScreen(
     vm: MainViewModel,
@@ -72,9 +84,9 @@ fun AboutScreen(
     onRequireCredential: ((onSuccess: () -> Unit) -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val palette = iosPalette
     var showTerms by remember { mutableStateOf(false) }
     var showPrivacy by remember { mutableStateOf(false) }
-    /** Manual "check for updates": result of the GitHub query. */
     var updateChecking by remember { mutableStateOf(false) }
     var updateFound by remember { mutableStateOf<UpdateInfo?>(null) }
     val legalStates by LegalDocsRepository.states.collectAsState()
@@ -94,20 +106,38 @@ fun AboutScreen(
     }
 
     Scaffold(
+        containerColor = palette.groupedBackground,
         topBar = { SimpleTopBar(title = stringResource(R.string.settings_about), onBack = onBack) }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .scrollBelowTopBar(padding)
-                .padding(horizontal = 24.dp),
+                .scrollBelowTopBar(padding),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
+            Box(
+                modifier = Modifier
+                    .size(64.dp)
+                    .clip(RoundedCornerShape(15.dp))
+                    .background(palette.accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = AppIcons.Security,
+                    contentDescription = null,
+                    modifier = Modifier.size(34.dp),
+                    tint = Color.White
+                )
+            }
+            Spacer(Modifier.height(12.dp))
             Text(
                 text = "Osmium",
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 24.sp
+                ),
+                color = palette.label,
                 modifier = Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
@@ -122,122 +152,101 @@ fun AboutScreen(
                     }
                 }
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.secondaryLabel
             )
             Spacer(Modifier.height(24.dp))
 
-            // check updates → asks GitHub and shows what changed in the new
-            // release (same dialog as the silent startup check).
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable(enabled = !updateChecking) {
-                        updateChecking = true
-                        scope.launch {
-                            // The user asked for a check right now, so the
-                            // stable channel is always queried; preview builds
-                            // are added only when that switch is on.
-                            val includePreview = vm.settings.value.checkPreviewUpdates
-                            val result = withContext(Dispatchers.IO) {
-                                UpdateChecker.check(
-                                    includeStable = true,
-                                    includePreview = includePreview
+            IosGroupedList(
+                rows = listOf(
+                    {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !updateChecking) {
+                                    updateChecking = true
+                                    scope.launch {
+                                        val includePreview = vm.settings.value.checkPreviewUpdates
+                                        val result = withContext(Dispatchers.IO) {
+                                            UpdateChecker.check(
+                                                includeStable = true,
+                                                includePreview = includePreview
+                                            )
+                                        }
+                                        updateChecking = false
+                                        when (result) {
+                                            is UpdateResult.Found -> updateFound = result.info
+                                            UpdateResult.UpToDate -> vm.showToast(
+                                                context.getString(
+                                                    R.string.update_up_to_date, BuildConfig.VERSION_NAME
+                                                )
+                                            )
+                                            UpdateResult.Failed ->
+                                                vm.showToast(context.getString(R.string.update_check_failed))
+                                        }
+                                    }
+                                }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            IosIconBadge(icon = AppIcons.Refresh, backgroundColor = palette.green)
+                            Text(
+                                text = stringResource(R.string.check_updates),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = palette.label,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (updateChecking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = palette.secondaryLabel
                                 )
-                            }
-                            updateChecking = false
-                            when (result) {
-                                is UpdateResult.Found -> updateFound = result.info
-                                UpdateResult.UpToDate -> vm.showToast(
-                                    context.getString(
-                                        R.string.update_up_to_date, BuildConfig.VERSION_NAME
-                                    )
-                                )
-                                UpdateResult.Failed ->
-                                    vm.showToast(context.getString(R.string.update_check_failed))
+                            } else {
+                                IosDisclosureChevron()
                             }
                         }
-                    }
-                    .padding(vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.check_updates),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
+                    },
+                    { AboutLinkRow(AppIcons.MenuBook, palette.gray, stringResource(R.string.about_terms_title)) { showTerms = true } },
+                    { AboutLinkRow(AppIcons.Security, palette.accent, stringResource(R.string.about_privacy_title)) { showPrivacy = true } },
+                    { AboutLinkRow(AppIcons.Info, palette.indigo, stringResource(R.string.attributions_title)) { vm.nav.push(Screen.Attributions) } },
+                    { AboutLinkRow(AppIcons.Palette, palette.pink, stringResource(R.string.donation_entry_title)) { vm.nav.push(Screen.Donation) } }
                 )
-                if (updateChecking) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Icon(
-                        imageVector = AppIcons.ArrowBack,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-            AboutLinkRow(stringResource(R.string.about_terms_title)) { showTerms = true }
-            AboutLinkRow(stringResource(R.string.about_privacy_title)) { showPrivacy = true }
-            AboutLinkRow(stringResource(R.string.attributions_title)) { vm.nav.push(Screen.Attributions) }
-            AboutLinkRow(stringResource(R.string.donation_entry_title)) { vm.nav.push(Screen.Donation) }
-
-            Spacer(Modifier.height(24.dp))
-            Divider(color = MaterialTheme.colorScheme.surfaceVariant)
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = stringResource(R.string.about_follow),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(Modifier.height(16.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
-            ) {
-                SocialIcon(AppIcons.Telegram, stringResource(R.string.social_telegram), "https://t.me/osmium2fa") { url ->
-                    openUrl(context, url, vm)
-                }
-                SocialIcon(AppIcons.GitHub, stringResource(R.string.social_github), "https://github.com/lihongxi-g/osmium-authenticator") { url ->
-                    openUrl(context, url, vm)
-                }
-                SocialIcon(AppIcons.Mail, stringResource(R.string.social_mail), "") {
-                    sendFeedbackEmail(context, vm)
-                }
-                SocialIcon(AppIcons.Globe, stringResource(R.string.social_website), "https://osmium.im") { url ->
-                    openUrl(context, url, vm)
-                }
-                SocialIcon(
-                    AppIcons.FDroid,
-                    stringResource(R.string.social_fdroid),
-                    "https://f-droid.org/packages/com.safekey.authenticator"
-                ) { url ->
-                    openUrl(context, url, vm)
-                }
+            Box(modifier = Modifier.fillMaxWidth()) {
+                SectionHeader(stringResource(R.string.about_follow), topSpacing = 24.dp)
             }
+            IosGroupedList(
+                separatorStartInset = 60.dp,
+                rows = listOf(
+                    { AboutLinkRow(AppIcons.Telegram, palette.teal, stringResource(R.string.social_telegram)) { openUrl(context, "https://t.me/osmium2fa", vm) } },
+                    { AboutLinkRow(AppIcons.GitHub, palette.gray, stringResource(R.string.social_github)) { openUrl(context, "https://github.com/lihongxi-g/osmium-authenticator", vm) } },
+                    { AboutLinkRow(AppIcons.Mail, palette.accent, stringResource(R.string.social_mail)) { sendFeedbackEmail(context, vm) } },
+                    { AboutLinkRow(AppIcons.Globe, palette.indigo, stringResource(R.string.social_website)) { openUrl(context, "https://osmium.im", vm) } },
+                    { AboutLinkRow(AppIcons.FDroid, palette.green, stringResource(R.string.social_fdroid)) { openUrl(context, "https://f-droid.org/packages/com.safekey.authenticator", vm) } }
+                )
+            )
 
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = stringResource(R.string.about_desc),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = palette.secondaryLabel,
+                textAlign = TextAlign.Start,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(32.dp))
         }
     }
 
     if (showTerms) {
-        // Fetch the document only now — the app makes no legal-doc request
-        // until the user opens one (F-Droid review: no connections on start).
         LaunchedEffect(Unit) {
             LegalDocsRepository.refreshIfDue(context.applicationContext)
         }
@@ -274,41 +283,44 @@ fun AboutScreen(
         )
     }
 
-    // ---- hidden developer-mode entry (seven taps on the app name) ----
-
     if (showDevAuthDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(dev.verifyTitle) },
-            text = {
-                Column {
-                    if (onRequireBiometric != null) {
-                        DevVerifyOptionRow(AppIcons.Fingerprint, stringResource(R.string.verify_biometric)) {
-                            showDevAuthDialog = false
-                            onRequireBiometric { enableDeveloperMode() }
-                        }
+        IosAlertDialog(
+            title = dev.verifyTitle,
+            actions = listOf(
+                IosDialogAction(
+                    label = dev.cancel,
+                    bold = true,
+                    onClick = { showDevAuthDialog = false }
+                )
+            )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                var count = 0
+                if (onRequireBiometric != null) {
+                    DevVerifyOptionRow(AppIcons.Fingerprint, stringResource(R.string.verify_biometric)) {
+                        showDevAuthDialog = false
+                        onRequireBiometric { enableDeveloperMode() }
                     }
-                    if (onRequireCredential != null) {
-                        DevVerifyOptionRow(AppIcons.Security, stringResource(R.string.verify_credential)) {
-                            showDevAuthDialog = false
-                            onRequireCredential { enableDeveloperMode() }
-                        }
-                    }
-                    if (vm.hasLocalPin()) {
-                        DevVerifyOptionRow(AppIcons.Keyboard, stringResource(R.string.verify_pin)) {
-                            showDevAuthDialog = false
-                            devPinError = null
-                            showDevPinEntry = true
-                        }
-                    }
+                    count++
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showDevAuthDialog = false }) {
-                    Text(dev.cancel)
+                if (onRequireCredential != null) {
+                    if (count > 0) IosHairline()
+                    DevVerifyOptionRow(AppIcons.Security, stringResource(R.string.verify_credential)) {
+                        showDevAuthDialog = false
+                        onRequireCredential { enableDeveloperMode() }
+                    }
+                    count++
+                }
+                if (vm.hasLocalPin()) {
+                    if (count > 0) IosHairline()
+                    DevVerifyOptionRow(AppIcons.Keyboard, stringResource(R.string.verify_pin)) {
+                        showDevAuthDialog = false
+                        devPinError = null
+                        showDevPinEntry = true
+                    }
                 }
             }
-        )
+        }
     }
 
     if (showDevPinEntry) {
@@ -334,8 +346,6 @@ fun AboutScreen(
         )
     }
 
-    // Manual and silent update checks share one dialog, so the release notes
-    // read the same wherever they are opened from.
     updateFound?.let { info ->
         UpdateAvailableDialog(
             tag = info.tag,
@@ -352,58 +362,61 @@ fun AboutScreen(
 
 @Composable
 private fun DevVerifyOptionRow(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val palette = iosPalette
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurface
+            tint = palette.accent
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 12.dp)
+            color = palette.label,
+            modifier = Modifier.weight(1f)
         )
+        IosDisclosureChevron()
     }
 }
 
-/** A plain text row that opens the legal-document dialog. */
+/** Grouped row with squircle badge and right-pointing disclosure chevron. */
 @Composable
-private fun AboutLinkRow(label: String, onClick: () -> Unit) {
+private fun AboutLinkRow(
+    icon: ImageVector,
+    badgeColor: Color,
+    label: String,
+    onClick: () -> Unit
+) {
+    val palette = iosPalette
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        IosIconBadge(icon = icon, backgroundColor = badgeColor)
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = palette.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
-        Icon(
-            imageVector = AppIcons.ArrowBack,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        IosDisclosureChevron()
     }
 }
 
-/**
- * Shows the fetched legal document. Three states: loading, the fetched
- * text, or — when the fetch failed — a "Request failed" notice with a
- * retry button and a link to the website.
- */
 @Composable
 private fun LegalDialog(
     title: String,
@@ -412,80 +425,72 @@ private fun LegalDialog(
     onRetry: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val palette = iosPalette
     val failed = state is LegalDocState.Failed
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(title) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState())
-            ) {
-                when (state) {
-                    LegalDocState.Loading -> {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.legal_loading),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+    val actions = if (failed) {
+        listOf(
+            IosDialogAction(stringResource(R.string.legal_retry), onClick = onRetry),
+            IosDialogAction(stringResource(R.string.legal_open_website), onClick = onOpenWebsite),
+            IosDialogAction(stringResource(R.string.close), bold = true, onClick = onDismiss)
+        )
+    } else {
+        listOf(IosDialogAction(stringResource(R.string.close), bold = true, onClick = onDismiss))
+    }
 
-                    is LegalDocState.Loaded -> {
+    IosAlertDialog(
+        title = title,
+        actions = actions
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = 360.dp)
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            when (state) {
+                LegalDocState.Loading -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = palette.secondaryLabel
+                        )
+                        Spacer(Modifier.size(10.dp))
                         Text(
-                            text = state.text,
+                            text = stringResource(R.string.legal_loading),
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    LegalDocState.Failed -> {
-                        Text(
-                            text = stringResource(R.string.legal_fetch_failed),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(R.string.legal_fetch_failed_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = palette.secondaryLabel
                         )
                     }
                 }
-            }
-        },
-        confirmButton = {
-            if (failed) {
-                Row {
-                    TextButton(onClick = onRetry) {
-                        Text(stringResource(R.string.legal_retry))
-                    }
-                    TextButton(onClick = onOpenWebsite) {
-                        Text(stringResource(R.string.legal_open_website))
-                    }
+                is LegalDocState.Loaded -> {
+                    Text(
+                        text = state.text,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.secondaryLabel,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
-            } else {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.close))
+                LegalDocState.Failed -> {
+                    Text(
+                        text = stringResource(R.string.legal_fetch_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.destructive,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.legal_fetch_failed_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.secondaryLabel,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
-        },
-        dismissButton = if (failed) {
-            {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.close))
-                }
-            }
-        } else {
-            null
         }
-    )
+    }
 }
 
 private fun openUrl(context: android.content.Context, url: String, vm: MainViewModel) {
@@ -497,9 +502,6 @@ private fun openUrl(context: android.content.Context, url: String, vm: MainViewM
     }
 }
 
-/** Opens the mail app with the recent log pre-filled in the body, and also
- *  copies the FULL log to the clipboard as a fallback (mailto URI has a
- *  practical length limit, so only the tail goes into the body). */
 private fun sendFeedbackEmail(context: android.content.Context, vm: MainViewModel) {
     val log = AppLog.exportText()
     val tail = log.lines().takeLast(40).joinToString("\n")
@@ -512,30 +514,5 @@ private fun sendFeedbackEmail(context: android.content.Context, vm: MainViewMode
         vm.showToast(context.getString(R.string.email_log_copied))
     } catch (_: Exception) {
         vm.showToast(context.getString(R.string.no_email_app))
-    }
-}
-
-@Composable
-private fun SocialIcon(icon: ImageVector, label: String, url: String, onOpen: (String) -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .clickable { onOpen(url) }
-            .padding(8.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            modifier = Modifier.size(36.dp),
-            tint = MaterialTheme.colorScheme.onSurface
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2
-        )
     }
 }

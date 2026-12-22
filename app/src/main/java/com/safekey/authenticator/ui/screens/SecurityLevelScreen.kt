@@ -5,16 +5,17 @@ import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +24,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -30,9 +32,14 @@ import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
 import com.safekey.authenticator.security.BackupEncryptionLevel
 import com.safekey.authenticator.ui.components.AppIcons
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosGroupedCard
+import com.safekey.authenticator.ui.components.IosSectionFooter
 import com.safekey.authenticator.ui.components.SettingLinkRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.theme.iosPalette
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -57,6 +64,7 @@ fun SecurityLevelScreen(
 ) {
     val settings by vm.settings.collectAsState()
     val highest = BackupEncryptionLevel.HIGH
+    val palette = iosPalette
     var showMemoryDialog by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -68,14 +76,14 @@ fun SecurityLevelScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
-                .padding(vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+                .padding(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
                 text = stringResource(R.string.security_level_memory_warning),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                style = MaterialTheme.typography.bodySmall,
+                color = palette.destructive,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 2.dp)
             )
 
             LevelSection(
@@ -97,20 +105,18 @@ fun SecurityLevelScreen(
                 onChange = { vm.setBackupAutoLevel(it.id) }
             )
 
-            SettingLinkRow(
-                icon = AppIcons.Info,
-                title = stringResource(R.string.security_level_memory_link),
-                value = "",
-                onClick = { showMemoryDialog = true },
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-            )
+            IosGroupedCard {
+                SettingLinkRow(
+                    icon = AppIcons.Info,
+                    title = stringResource(R.string.security_level_memory_link),
+                    value = "",
+                    onClick = { showMemoryDialog = true },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+            }
 
-            Text(
-                text = stringResource(R.string.backup_kdf_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
+            IosSectionFooter(text = stringResource(R.string.backup_kdf_note))
+            Spacer(Modifier.height(12.dp))
         }
     }
 
@@ -132,26 +138,44 @@ private fun MemoryUsageDialog(onDismiss: () -> Unit) {
             delay(1_000)
         }
     }
-    AlertDialog(
+    IosAlertDialog(
+        title = stringResource(R.string.memory_dialog_title),
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.memory_dialog_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.memory_total, formatBytes(snapshot.totalBytes)))
-                Text(stringResource(R.string.memory_available, formatBytes(snapshot.availableBytes)))
-                Text(
-                    stringResource(
-                        R.string.memory_app_heap,
-                        formatBytes(snapshot.heapUsedBytes),
-                        formatBytes(snapshot.heapLimitBytes)
-                    )
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        dismissOnClickOutside = true,
+        dismissOnBackPress = true,
+        actions = listOf(
+            IosDialogAction(
+                label = stringResource(R.string.close),
+                bold = true,
+                onClick = onDismiss
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                stringResource(R.string.memory_total, formatBytes(snapshot.totalBytes)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = iosPalette.secondaryLabel
+            )
+            Text(
+                stringResource(R.string.memory_available, formatBytes(snapshot.availableBytes)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = iosPalette.secondaryLabel
+            )
+            Text(
+                stringResource(
+                    R.string.memory_app_heap,
+                    formatBytes(snapshot.heapUsedBytes),
+                    formatBytes(snapshot.heapLimitBytes)
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = iosPalette.secondaryLabel
+            )
         }
-    )
+    }
 }
 
 private data class MemorySnapshot(
@@ -188,53 +212,61 @@ private fun LevelSection(
 ) {
     // Stored values are always one of the enum entries; no clamping by RAM.
     val selected = stored
+    val palette = iosPalette
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+    IosGroupedCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(
-                text = backupLevelName(selected),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        if (highest.ordinal > 0) {
-            Slider(
-                value = selected.ordinal.toFloat(),
-                onValueChange = { raw ->
-                    val level = BackupEncryptionLevel.entries[
-                        raw.roundToInt().coerceIn(0, highest.ordinal)
-                    ]
-                    if (level != stored) onChange(level)
-                },
-                valueRange = 0f..highest.ordinal.toFloat(),
-                steps = (highest.ordinal - 1).coerceAtLeast(0),
-                modifier = Modifier.fillMaxWidth()
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                BackupEncryptionLevel.entries.take(highest.ordinal + 1).forEach { level ->
-                    Text(
-                        text = backupLevelName(level),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (level == selected) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = palette.label)
+                Text(
+                    text = backupLevelName(selected),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.accent
+                )
             }
-        } else {
-            Text(
-                text = stringResource(R.string.security_level_locked),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (highest.ordinal > 0) {
+                Slider(
+                    value = selected.ordinal.toFloat(),
+                    onValueChange = { raw ->
+                        val level = BackupEncryptionLevel.entries[
+                            raw.roundToInt().coerceIn(0, highest.ordinal)
+                        ]
+                        if (level != stored) onChange(level)
+                    },
+                    valueRange = 0f..highest.ordinal.toFloat(),
+                    steps = (highest.ordinal - 1).coerceAtLeast(0),
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = palette.accent,
+                        inactiveTrackColor = palette.fill
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    BackupEncryptionLevel.entries.take(highest.ordinal + 1).forEach { level ->
+                        Text(
+                            text = backupLevelName(level),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (level == selected) palette.accent
+                            else palette.secondaryLabel
+                        )
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.security_level_locked),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = palette.secondaryLabel
+                )
+            }
         }
     }
 }

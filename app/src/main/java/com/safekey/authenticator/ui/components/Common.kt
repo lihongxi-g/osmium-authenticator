@@ -17,15 +17,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,17 +31,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.safekey.authenticator.ui.theme.iosPalette
 
 /**
- * Single M3 TopAppBar wrapper so every screen gets a consistent bar
- * and all experimental OptIns live in one place.
- *
- * [titleStyle] lets long titles (e.g. the integrity report) use a slightly
- * smaller style so the full text fits instead of being clipped.
+ * Centered iOS navigation bar wrapper. Keeps `expandedHeight = 48.dp` and
+ * delegates window insets directly to Material's bar so edge-to-edge padding
+ * is never doubled.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,37 +49,45 @@ fun SimpleTopBar(
     title: String,
     onBack: (() -> Unit)? = null,
     titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    showDivider: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    TopAppBar(
-        // TopAppBar already applies TopAppBarDefaults.windowInsets (system bars,
-        // top + horizontal). Adding statusBarsPadding() here doubled the inset:
-        // a status-bar-tall blank band above the title, and every screen's
-        // content pushed down by that much.
-        title = {
-            Text(
-                text = title,
-                style = titleStyle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        navigationIcon = {
-            if (onBack != null) {
-                IconButtonCompat(
-                    icon = AppIcons.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBack
+    val palette = iosPalette
+    Column(modifier = Modifier.fillMaxWidth()) {
+        CenterAlignedTopAppBar(
+            title = {
+                Text(
+                    text = title,
+                    style = titleStyle.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-            }
-        },
-        actions = actions,
-        // M3 uses the larger of this height and the measured title height.
-        expandedHeight = 48.dp,
-        colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Transparent
+            },
+            navigationIcon = {
+                if (onBack != null) {
+                    IconButtonCompat(
+                        icon = AppIcons.ChevronLeft,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                        tint = palette.accent
+                    )
+                }
+            },
+            actions = actions,
+            expandedHeight = 48.dp,
+            colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                containerColor = palette.navBarBackground,
+                scrolledContainerColor = palette.navBarBackground,
+                titleContentColor = palette.label,
+                navigationIconContentColor = palette.accent,
+                actionIconContentColor = palette.accent
+            )
         )
-    )
+        if (showDivider) {
+            IosHairline()
+        }
+    }
 }
 
 /** Keep the top bar clear, but let the last row scroll above the navigation bar. */
@@ -104,18 +110,18 @@ fun Modifier.scrollBelowTopBar(
         .consumeWindowInsets(scrollPadding)
 }
 
-/** Minimal icon-button wrapper with a 48dp touch target. */
+/** Minimal icon-button wrapper with a 48dp touch target, tinted iOS accent by default. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IconButtonCompat(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    tint: Color = iosPalette.accent
 ) {
     Surface(
         modifier = Modifier.size(48.dp),
-        shape = MaterialTheme.shapes.medium,
+        shape = RoundedCornerShape(10.dp),
         color = Color.Transparent,
         onClick = onClick
     ) {
@@ -128,20 +134,22 @@ fun IconButtonCompat(
     }
 }
 
+/** Muted iOS grouped-table section header aligned with inset card text. */
 @Composable
-fun SectionHeader(text: String, topSpacing: Dp = 20.dp) {
+fun SectionHeader(text: String, topSpacing: Dp = 20.dp, horizontalPadding: Dp = 32.dp) {
     Text(
         text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = topSpacing, bottom = 8.dp)
+        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Normal),
+        color = iosPalette.secondaryLabel,
+        modifier = Modifier.padding(start = horizontalPadding, end = horizontalPadding, top = topSpacing, bottom = 6.dp)
     )
 }
 
 /**
- * Settings row inside a grouped card: leading icon, label + description,
- * trailing content (switch / chevron / value). Explicit onSurface colors —
- * never rely on LocalContentColor inside custom containers.
+ * iOS settings row. Supports both standalone rounded-12dp white/dark cards
+ * (default, for backward compatibility) and flush cells inside [IosGroupedList]
+ * when [grouped] is true. Passing [badgeColor] draws the classic 29dp iOS
+ * squircle icon badge; [showChevron] appends a muted disclosure arrow.
  */
 @Composable
 fun SettingRow(
@@ -149,46 +157,76 @@ fun SettingRow(
     title: String,
     description: String? = null,
     onClick: (() -> Unit)? = null,
+    badgeColor: Color? = null,
+    showChevron: Boolean = false,
+    grouped: Boolean = false,
+    destructive: Boolean = false,
     trailing: (@Composable () -> Unit)? = null
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-    ) {
+    val palette = iosPalette
+    val resolvedBadge = badgeColor ?: if (destructive) palette.destructive else palette.gray
+    val customTrailing = trailing
+
+    val rowContent: @Composable () -> Unit = {
+        val trailing: (@Composable () -> Unit)? = when {
+            customTrailing != null && showChevron -> {
+                {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        customTrailing()
+                        IosDisclosureChevron()
+                    }
+                }
+            }
+            customTrailing != null -> customTrailing
+            showChevron -> { { IosDisclosureChevron() } }
+            else -> null
+        }
         AdaptiveTrailingRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             leading = {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                IosIconBadge(
+                    icon = icon,
+                    backgroundColor = resolvedBadge
                 )
             },
             trailing = trailing
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (destructive) palette.destructive else palette.label
                 )
                 if (description != null) {
                     Text(
                         text = description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = palette.secondaryLabel
                     )
                 }
             }
+        }
+    }
+
+    if (grouped) {
+        rowContent()
+    } else {
+        Surface(
+            color = palette.cardBackground,
+            shape = RoundedCornerShape(12.dp),
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+        ) {
+            rowContent()
         }
     }
 }
@@ -196,10 +234,6 @@ fun SettingRow(
 /**
  * Full-screen column that centres its content when it fits and scrolls when it
  * does not.
- *
- * The lock screen and the PIN pad are centred columns with no scroll: a long
- * English or German translation at a large text size pushed the keypad or the
- * buttons off-screen, and there was no way to reach them.
  */
 @Composable
 fun CenteredScrollColumn(
@@ -223,11 +257,7 @@ fun CenteredScrollColumn(
 }
 
 /**
- * Body text for dialogs.
- *
- * Material 3 gives the text slot a bounded height but no scroll, so a long
- * English or German paragraph was simply cut off with no way to reach the
- * rest. This scrolls once the text is taller than [maxHeight].
+ * Body text for dialogs. Scrolls once the text is taller than [maxHeight].
  */
 @Composable
 fun DialogBodyText(
@@ -238,6 +268,7 @@ fun DialogBodyText(
     Text(
         text = text,
         style = style,
+        color = iosPalette.label,
         modifier = Modifier
             .heightIn(max = maxHeight)
             .verticalScroll(rememberScrollState())
@@ -245,13 +276,7 @@ fun DialogBodyText(
 }
 
 /**
- * Plain "opens another page" row: label on the left, the current value on the
- * right, no card.
- *
- * The transfer pages already sit inside a padded, scrollable column, so a
- * [SettingRow] card there would be inset twice and read as a separate block.
- * This row is deliberately borderless: it is a footer link to the
- * security-level page, not a setting of its own.
+ * Plain "opens another page" row with label, optional value, and disclosure chevron.
  */
 @Composable
 fun SettingLinkRow(
@@ -261,39 +286,35 @@ fun SettingLinkRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = iosPalette
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
+            .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        IosIconBadge(icon = icon, backgroundColor = palette.accent)
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = palette.label,
             modifier = Modifier.weight(1f)
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (value.isNotEmpty()) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.labelLarge,
+                color = palette.secondaryLabel
+            )
+        }
+        IosDisclosureChevron()
     }
 }
 
 /**
- * One left-aligned option inside a dialog's text slot. A plain filled-width
- * TextButton centres its label, which made picker dialogs look misaligned
- * against the left-aligned title and description; this fills the width and
- * pins the label to the slot's start instead.
+ * One left-aligned option inside a dialog's text slot.
  */
 @Composable
 fun DialogChoiceRow(
@@ -302,15 +323,18 @@ fun DialogChoiceRow(
     enabled: Boolean = true,
     style: TextStyle = MaterialTheme.typography.bodyLarge
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 6.dp)
+    val palette = iosPalette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = text,
             style = style,
+            color = if (enabled) palette.accent else palette.tertiaryLabel,
             textAlign = TextAlign.Start,
             modifier = Modifier.weight(1f)
         )

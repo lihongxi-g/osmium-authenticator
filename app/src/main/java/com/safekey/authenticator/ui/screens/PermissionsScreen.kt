@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -38,6 +39,7 @@ import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.theme.iosPalette
 import com.safekey.authenticator.ui.theme.successContentColor
 
 /**
@@ -89,7 +91,9 @@ fun PermissionsScreen(onBack: () -> Unit) {
         )
     }
 
+    val palette = iosPalette
     Scaffold(
+        containerColor = palette.groupedBackground,
         topBar = {
             SimpleTopBar(title = stringResource(R.string.permissions_title), onBack = onBack)
         }
@@ -99,41 +103,51 @@ fun PermissionsScreen(onBack: () -> Unit) {
                 .fillMaxSize()
                 .scrollBelowTopBar(padding)
         ) {
-            Text(
-                text = stringResource(R.string.permissions_desc),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-            )
-
-            items.forEach { item ->
-                val statusText = when (item.state) {
-                    PermissionState.GRANTED -> stringResource(R.string.permission_granted)
-                    PermissionState.NOT_NEEDED -> stringResource(R.string.permission_not_needed)
-                    PermissionState.DENIED -> stringResource(R.string.permission_denied)
-                }
-                val statusColor = when (item.state) {
-                    // Fixed green, not `tertiary`: under Dynamic Color tertiary
-                    // follows the wallpaper and turned yellow, which made a
-                    // granted permission look like a warning.
-                    PermissionState.GRANTED -> successContentColor()
-                    PermissionState.NOT_NEEDED -> MaterialTheme.colorScheme.onSurfaceVariant
-                    PermissionState.DENIED -> MaterialTheme.colorScheme.error
-                }
-                SettingRow(
-                    icon = item.icon,
-                    title = stringResource(item.titleRes),
-                    description = stringResource(item.descRes),
-                    trailing = {
-                        Text(
-                            text = statusText,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = statusColor
+            androidx.compose.foundation.layout.Spacer(Modifier.height(16.dp))
+            com.safekey.authenticator.ui.components.IosGroupedList(
+                rows = items.map { item ->
+                    val statusText = when (item.state) {
+                        PermissionState.GRANTED -> stringResource(R.string.permission_granted)
+                        PermissionState.NOT_NEEDED -> stringResource(R.string.permission_not_needed)
+                        PermissionState.DENIED -> stringResource(R.string.permission_denied)
+                    }
+                    val statusColor = when (item.state) {
+                        PermissionState.GRANTED -> successContentColor()
+                        PermissionState.NOT_NEEDED -> palette.secondaryLabel
+                        PermissionState.DENIED -> palette.destructive
+                    }
+                    val badgeColor = when (item.icon) {
+                        AppIcons.Camera -> palette.gray
+                        AppIcons.Notifications -> palette.destructive
+                        AppIcons.Fingerprint -> palette.accent
+                        AppIcons.Wifi -> palette.teal
+                        AppIcons.Battery -> palette.green
+                        else -> palette.indigo
+                    }
+                    @Composable {
+                        SettingRow(
+                            icon = item.icon,
+                            badgeColor = badgeColor,
+                            title = stringResource(item.titleRes),
+                            description = stringResource(item.descRes),
+                            grouped = true,
+                            showChevron = item.state == PermissionState.DENIED,
+                            trailing = {
+                                Text(
+                                    text = statusText,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = statusColor
+                                )
+                            },
+                            onClick = if (item.state == PermissionState.DENIED) item.request else null
                         )
-                    },
-                    onClick = if (item.state == PermissionState.DENIED) item.request else null
-                )
-            }
+                    }
+                }
+            )
+            com.safekey.authenticator.ui.components.IosSectionFooter(
+                stringResource(R.string.permissions_desc)
+            )
+            androidx.compose.foundation.layout.Spacer(Modifier.height(24.dp))
         }
     }
 }

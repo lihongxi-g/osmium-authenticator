@@ -19,14 +19,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -62,11 +59,16 @@ import com.safekey.authenticator.network.LocalNetworkPermissionException
 import com.safekey.authenticator.ui.components.AdaptiveTrailingRow
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.DialogChoiceRow
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosTextField
 import com.safekey.authenticator.ui.components.LocalNetworkPermissionGate
 import com.safekey.authenticator.ui.components.rememberLocalNetworkPermissionRequest
 import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.theme.iosPalette
 import java.text.SimpleDateFormat
 import java.time.ZoneId
 import java.util.Date
@@ -400,10 +402,11 @@ fun AutoBackupScreen(
 
             SettingRow(
                 icon = AppIcons.Timer,
+                badgeColor = com.safekey.authenticator.ui.theme.iosPalette.orange,
                 title = stringResource(R.string.auto_backup_title),
                 description = stringResource(R.string.auto_backup_desc),
                 trailing = {
-                    Switch(
+                    com.safekey.authenticator.ui.components.IosSwitch(
                         checked = settings.autoBackupEnabled,
                         onCheckedChange = { onToggleEnable(it) }
                     )
@@ -497,10 +500,11 @@ fun AutoBackupScreen(
 
                 SettingRow(
                     icon = AppIcons.Notifications,
+                    badgeColor = com.safekey.authenticator.ui.theme.iosPalette.destructive,
                     title = stringResource(R.string.auto_backup_notify_title),
                     description = stringResource(R.string.auto_backup_notify_desc),
                     trailing = {
-                        Switch(
+                        com.safekey.authenticator.ui.components.IosSwitch(
                             checked = settings.autoBackupNotify,
                             onCheckedChange = { enabled ->
                                 when {
@@ -528,10 +532,11 @@ fun AutoBackupScreen(
 
                 SettingRow(
                     icon = AppIcons.Fingerprint,
+                    badgeColor = com.safekey.authenticator.ui.theme.iosPalette.accent,
                     title = stringResource(R.string.auto_backup_notify_auth_title),
                     description = stringResource(R.string.auto_backup_notify_auth_desc),
                     trailing = {
-                        Switch(
+                        com.safekey.authenticator.ui.components.IosSwitch(
                             checked = settings.autoBackupNotifyRequireAuth,
                             onCheckedChange = { vm.setAutoBackupNotifyRequireAuth(it) }
                         )
@@ -685,119 +690,133 @@ fun AutoBackupScreen(
     // ------------------------------------------------------------ dialogs
 
     if (showTargetDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.auto_backup_target_label)) },
-            text = {
-                Column {
-                    DialogChoiceRow(
-                        text = stringResource(R.string.auto_backup_target_webdav),
-                        enabled = webDavConfig != null,
-                        onClick = {
-                            showTargetDialog = false
-                            withWebDavPermission {
-                                vm.setAutoBackupTarget(AppSettings.AUTO_BACKUP_TARGET_WEBDAV)
-                            }
+        IosAlertDialog(
+            title = stringResource(R.string.auto_backup_target_label),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { showTargetDialog = false }
+                )
+            )
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                DialogChoiceRow(
+                    text = stringResource(R.string.auto_backup_target_webdav),
+                    enabled = webDavConfig != null,
+                    onClick = {
+                        showTargetDialog = false
+                        withWebDavPermission {
+                            vm.setAutoBackupTarget(AppSettings.AUTO_BACKUP_TARGET_WEBDAV)
                         }
-                    )
-                    if (webDavConfig == null) {
-                        Text(
-                            text = stringResource(
-                                R.string.auto_backup_webdav_not_configured
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 2.dp)
-                        )
                     }
-                    DialogChoiceRow(
-                        text = stringResource(R.string.auto_backup_target_local),
-                        onClick = {
-                            showTargetDialog = false
-                            vm.setAutoBackupTarget(AppSettings.AUTO_BACKUP_TARGET_LOCAL)
-                            if (needsLegacyPermission() && !hasLegacyPermission() &&
-                                settings.autoBackupEnabled
-                            ) {
-                                permissionLauncher.launch(
-                                    Manifest.permission.WRITE_EXTERNAL_STORAGE
-                                )
-                            }
-                        }
+                )
+                if (webDavConfig == null) {
+                    Text(
+                        text = stringResource(
+                            R.string.auto_backup_webdav_not_configured
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = iosPalette.secondaryLabel,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showTargetDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
+                IosHairline()
+                DialogChoiceRow(
+                    text = stringResource(R.string.auto_backup_target_local),
+                    onClick = {
+                        showTargetDialog = false
+                        vm.setAutoBackupTarget(AppSettings.AUTO_BACKUP_TARGET_LOCAL)
+                        if (needsLegacyPermission() && !hasLegacyPermission() &&
+                            settings.autoBackupEnabled
+                        ) {
+                            permissionLauncher.launch(
+                                Manifest.permission.WRITE_EXTERNAL_STORAGE
+                            )
+                        }
+                    }
+                )
             }
-        )
+        }
     }
 
     if (showIntervalDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.auto_backup_interval_picker_title)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    listOf(1, 2, 3, 7, 14, 30).forEach { days ->
-                        DialogChoiceRow(
-                            text = if (days == 1)
-                                stringResource(R.string.auto_backup_interval_day)
-                            else
-                                stringResource(
-                                    R.string.auto_backup_interval_every_days, days
-                                ),
-                            onClick = {
-                                showIntervalDialog = false
-                                vm.setAutoBackupIntervalDays(days)
-                            }
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showIntervalDialog = false }) {
-                    Text(stringResource(R.string.cancel))
+        IosAlertDialog(
+            title = stringResource(R.string.auto_backup_interval_picker_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { showIntervalDialog = false }
+                )
+            )
+        ) {
+            val intervals = listOf(1, 2, 3, 7, 14, 30)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                intervals.forEachIndexed { index, days ->
+                    DialogChoiceRow(
+                        text = if (days == 1)
+                            stringResource(R.string.auto_backup_interval_day)
+                        else
+                            stringResource(
+                                R.string.auto_backup_interval_every_days, days
+                            ),
+                        onClick = {
+                            showIntervalDialog = false
+                            vm.setAutoBackupIntervalDays(days)
+                        }
+                    )
+                    if (index < intervals.lastIndex) IosHairline()
                 }
             }
-        )
+        }
     }
 
     if (showKeepDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.auto_backup_keep_picker_title)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    (1..AppSettings.AUTO_BACKUP_KEEP_MAX).forEach { count ->
-                        DialogChoiceRow(
-                            text = count.toString(),
-                            onClick = {
-                                showKeepDialog = false
-                                vm.setAutoBackupKeepCount(count)
-                            }
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showKeepDialog = false }) {
-                    Text(stringResource(R.string.cancel))
+        IosAlertDialog(
+            title = stringResource(R.string.auto_backup_keep_picker_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { showKeepDialog = false }
+                )
+            )
+        ) {
+            val counts = (1..AppSettings.AUTO_BACKUP_KEEP_MAX).toList()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                counts.forEachIndexed { index, count ->
+                    DialogChoiceRow(
+                        text = count.toString(),
+                        onClick = {
+                            showKeepDialog = false
+                            vm.setAutoBackupKeepCount(count)
+                        }
+                    )
+                    if (index < counts.lastIndex) IosHairline()
                 }
             }
-        )
+        }
     }
 
     if (showTimeDialog) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.auto_backup_time_picker_title)) },
-            text = {
-                TimePicker(state = timePickerState)
-            },
-            confirmButton = {
-                TextButton(
+        IosAlertDialog(
+            title = stringResource(R.string.auto_backup_time_picker_title),
+            maxWidth = 360.dp,
+            contentHorizontalPadding = 12.dp,
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { showTimeDialog = false }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.confirm),
+                    bold = true,
                     onClick = {
                         showTimeDialog = false
                         vm.setAutoBackupTime(
@@ -805,14 +824,11 @@ fun AutoBackupScreen(
                             timePickerState.minute
                         )
                     }
-                ) { Text(stringResource(R.string.confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimeDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
+                )
+            )
+        ) {
+            TimePicker(state = timePickerState)
+        }
     }
 
     if (showPasswordDialog) {
@@ -844,47 +860,16 @@ private fun AutoBackupPasswordDialog(
     val emptyError = stringResource(R.string.error_password_empty)
     val mismatchError = stringResource(R.string.error_password_mismatch)
 
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(stringResource(R.string.auto_backup_password_label)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.auto_backup_password_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.export_password_hint)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = confirm,
-                    onValueChange = { confirm = it },
-                    label = { Text(stringResource(R.string.export_confirm_hint)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    isError = error != null,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                error?.let {
-                    Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
+    IosAlertDialog(
+        title = stringResource(R.string.auto_backup_password_label),
+        actions = listOf(
+            IosDialogAction(
+                label = stringResource(R.string.cancel),
+                onClick = onDismiss
+            ),
+            IosDialogAction(
+                label = stringResource(R.string.confirm),
+                bold = true,
                 onClick = {
                     when {
                         password.isEmpty() -> error = emptyError
@@ -892,10 +877,42 @@ private fun AutoBackupPasswordDialog(
                         else -> onConfirm(password)
                     }
                 }
-            ) { Text(stringResource(R.string.confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.auto_backup_password_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = iosPalette.secondaryLabel
+            )
+            IosTextField(
+                value = password,
+                onValueChange = { password = it; error = null },
+                placeholder = stringResource(R.string.export_password_hint),
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true
+            )
+            IosTextField(
+                value = confirm,
+                onValueChange = { confirm = it; error = null },
+                placeholder = stringResource(R.string.export_confirm_hint),
+                visualTransformation = PasswordVisualTransformation(),
+                singleLine = true,
+                isError = error != null
+            )
+            error?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = iosPalette.destructive
+                )
+            }
         }
-    )
+    }
 }

@@ -20,19 +20,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,14 +52,21 @@ import com.safekey.authenticator.model.Tag
 import com.safekey.authenticator.tags.TagColor
 import com.safekey.authenticator.tags.TagRules
 import com.safekey.authenticator.ui.components.AppIcons
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosPrimaryButton
+import com.safekey.authenticator.ui.components.IosTextField
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.TagColorDot
+import com.safekey.authenticator.ui.theme.iosPalette
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun TagsScreen(vm: MainViewModel, onBack: () -> Unit, onManageAccounts: (Tag) -> Unit) {
     val tags by vm.tags.collectAsState()
     val accounts by vm.accounts.collectAsState()
+    val palette = iosPalette
     var editing by remember { mutableStateOf<Tag?>(null) }
     var creating by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<Tag?>(null) }
@@ -73,43 +76,65 @@ fun TagsScreen(vm: MainViewModel, onBack: () -> Unit, onManageAccounts: (Tag) ->
             override fun calculateBottomPadding() = 0.dp
         }
         Column(
-            Modifier.fillMaxSize().padding(headerPadding).padding(start = 16.dp, top = 8.dp, end = 16.dp),
+            Modifier.fillMaxSize().padding(headerPadding).padding(start = 16.dp, top = 12.dp, end = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.tags_create))
-            }
+            IosPrimaryButton(
+                text = stringResource(R.string.tags_create),
+                onClick = { creating = true }
+            )
             if (tags.isEmpty()) {
-                Text(stringResource(R.string.tags_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(R.string.tags_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.secondaryLabel,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 20.dp)
                 ) {
-                    items(tags, key = { it.id }) { tag ->
-                        val count = accounts.count { account -> account.tags.any { it.id == tag.id } }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            // Tapping the row (not the two icon buttons) opens the
-                            // account picker for this tag — that is where accounts
-                            // get classified, so it stays off the account list.
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onManageAccounts(tag) }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TagColorDot(tag.color, Modifier.size(12.dp))
-                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                    Text(tag.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        stringResource(R.string.tag_account_count, count),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
+                    item(key = "tags_card") {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = palette.cardBackground,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                tags.forEachIndexed { index, tag ->
+                                    val count = accounts.count { account -> account.tags.any { it.id == tag.id } }
+                                    // Tapping the row (not the two icon buttons) opens the
+                                    // account picker for this tag — that is where accounts
+                                    // get classified, so it stays off the account list.
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onManageAccounts(tag) }
+                                            .padding(start = 16.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        TagColorDot(tag.color, Modifier.size(12.dp))
+                                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                            Text(tag.name, style = MaterialTheme.typography.bodyLarge, color = palette.label)
+                                            Text(
+                                                stringResource(R.string.tag_account_count, count),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = palette.secondaryLabel
+                                            )
+                                        }
+                                        IconButton(onClick = { editing = tag }) {
+                                            Icon(AppIcons.Edit, stringResource(R.string.tags_edit), tint = palette.accent)
+                                        }
+                                        IconButton(onClick = { deleting = tag }) {
+                                            Icon(AppIcons.Delete, stringResource(R.string.tags_delete), tint = palette.destructive)
+                                        }
+                                    }
+                                    if (index < tags.lastIndex) {
+                                        IosHairline(startInset = 40.dp)
+                                    }
                                 }
-                                IconButton(onClick = { editing = tag }) { Icon(AppIcons.Edit, stringResource(R.string.tags_edit)) }
-                                IconButton(onClick = { deleting = tag }) { Icon(AppIcons.Delete, stringResource(R.string.tags_delete)) }
                             }
                         }
                     }
@@ -133,17 +158,27 @@ fun TagsScreen(vm: MainViewModel, onBack: () -> Unit, onManageAccounts: (Tag) ->
 
     deleting?.let { tag ->
         val count = accounts.count { account -> account.tags.any { it.id == tag.id } }
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.tags_delete_title)) },
-            text = { Text(stringResource(R.string.tags_delete_message, tag.name, count)) },
-            confirmButton = {
-                TextButton(onClick = { vm.deleteTag(tag); deleting = null }) {
-                    Text(stringResource(R.string.tags_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) } }
-        )
+        IosAlertDialog(
+            title = stringResource(R.string.tags_delete_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { deleting = null }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.tags_delete),
+                    destructive = true,
+                    bold = true,
+                    onClick = { vm.deleteTag(tag); deleting = null }
+                )
+            )
+        ) {
+            Text(
+                stringResource(R.string.tags_delete_message, tag.name, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.secondaryLabel
+            )
+        }
     }
 }
 
@@ -156,6 +191,7 @@ private fun TagEditorDialog(
     onSave: (Tag, String, String) -> Unit
 ) {
     if (tag == null) return
+    val palette = iosPalette
     // Presets stored before the swatch grid existed (e.g. "blue") are shown as
     // their hex value so the grid always has a visible selection.
     var name by remember(tag.id) { mutableStateOf(tag.name) }
@@ -176,53 +212,76 @@ private fun TagEditorDialog(
         return nameErrorRes == null && !colorError
     }
 
-    AlertDialog(
-        onDismissRequest = {},
-        title = { Text(if (tag.id.isEmpty()) stringResource(R.string.tags_create) else stringResource(R.string.tags_edit)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Live preview of the row this tag will get in the account list.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TagColorDot(previewHex, Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = name.trim().ifBlank { "—" },
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = previewHex,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+    IosAlertDialog(
+        title = if (tag.id.isEmpty()) stringResource(R.string.tags_create) else stringResource(R.string.tags_edit),
+        actions = listOf(
+            IosDialogAction(
+                label = stringResource(R.string.cancel),
+                onClick = onDismiss
+            ),
+            IosDialogAction(
+                label = stringResource(R.string.save),
+                bold = true,
+                onClick = {
+                    if (validate()) onSave(tag, TagRules.normalizeName(name), color)
                 }
-                OutlinedTextField(
+            )
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            // Live preview of the row this tag will get in the account list.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TagColorDot(previewHex, Modifier.size(16.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = name.trim().ifBlank { "—" },
+                    style = MaterialTheme.typography.titleMedium,
+                    color = palette.label,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = previewHex,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = palette.secondaryLabel
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                IosTextField(
                     value = name,
                     onValueChange = { name = it; nameErrorRes = null },
-                    label = { Text(stringResource(R.string.tag_name)) },
+                    placeholder = stringResource(R.string.tag_name),
                     singleLine = true,
-                    isError = nameErrorRes != null,
-                    supportingText = { nameErrorRes?.let { res -> Text(stringResource(res)) } },
-                    modifier = Modifier.fillMaxWidth()
+                    isError = nameErrorRes != null
                 )
-                Text(stringResource(R.string.tag_color), style = MaterialTheme.typography.labelLarge)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    TagColor.PALETTE.forEach { value ->
-                        PaletteSwatch(
-                            value = value,
-                            selected = value.equals(selectedSwatch, ignoreCase = true),
-                            onClick = { color = value; colorError = false }
-                        )
-                    }
+                nameErrorRes?.let { res ->
+                    Text(
+                        stringResource(res),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.destructive
+                    )
                 }
-                OutlinedTextField(
+            }
+            Text(stringResource(R.string.tag_color), style = MaterialTheme.typography.labelLarge, color = palette.secondaryLabel)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                TagColor.PALETTE.forEach { value ->
+                    PaletteSwatch(
+                        value = value,
+                        selected = value.equals(selectedSwatch, ignoreCase = true),
+                        onClick = { color = value; colorError = false }
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                IosTextField(
                     value = color,
                     onValueChange = { raw ->
                         // Hex digits only, so a single stray character cannot
@@ -231,46 +290,36 @@ private fun TagEditorDialog(
                         color = if (filtered.isEmpty() || filtered.startsWith("#")) filtered else "#$filtered"
                         colorError = false
                     },
-                    label = { Text(stringResource(R.string.tag_custom_color)) },
-                    placeholder = { Text("#3F51B5") },
+                    placeholder = "#3F51B5",
                     singleLine = true,
-                    isError = colorError,
-                    modifier = Modifier.fillMaxWidth(),
-                    supportingText = {
-                        Text(
-                            stringResource(
-                                if (colorError) R.string.tag_custom_color_invalid else R.string.tag_custom_color_hint
-                            )
-                        )
-                    }
+                    isError = colorError
+                )
+                Text(
+                    stringResource(
+                        if (colorError) R.string.tag_custom_color_invalid else R.string.tag_custom_color_hint
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (colorError) palette.destructive else palette.secondaryLabel
                 )
             }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (validate()) onSave(tag, TagRules.normalizeName(name), color)
-                }
-            ) { Text(stringResource(R.string.save)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
+        }
+    }
 }
 
-/** One preset swatch: a 36dp circle, ringed with the primary color when picked. */
+/** One preset swatch: a 34dp circle, ringed with the accent color when picked. */
 @Composable
 private fun PaletteSwatch(value: String, selected: Boolean, onClick: () -> Unit) {
     val fill = TagColor.toComposeColor(value)
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(34.dp)
             .clip(CircleShape)
             .background(fill)
             .then(
                 if (selected) {
-                    Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, CircleShape)
+                    Modifier.border(2.5.dp, iosPalette.accent, CircleShape)
                 } else {
-                    Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                    Modifier.border(1.dp, iosPalette.separator, CircleShape)
                 }
             )
             .clickable { onClick() }
@@ -279,10 +328,10 @@ private fun PaletteSwatch(value: String, selected: Boolean, onClick: () -> Unit)
     ) {
         if (selected) {
             Icon(
-                AppIcons.Check,
+                AppIcons.Checkmark,
                 contentDescription = null,
                 tint = if (fill.luminance() > 0.5f) Color.Black else Color.White,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }

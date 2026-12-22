@@ -1,6 +1,7 @@
 package com.safekey.authenticator.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,12 +10,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -36,17 +38,12 @@ import kotlinx.coroutines.launch
 import com.safekey.authenticator.R
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.CenteredScrollColumn
+import com.safekey.authenticator.ui.theme.iosPalette
 
 private const val PIN_LENGTH = 6
 
 /**
- * Shared numeric pad. When [pinLength] digits are entered, [onPinEntered]
- * fires (the parent validates and either completes or shows an error).
- *
- * [onPinEntered] is a suspend lambda and runs in the composition's coroutine
- * scope: PIN verification derives a key with 100k PBKDF2 rounds plus a
- * Keystore decrypt, which must never block the UI thread. The pad ignores key
- * presses until the parent's callback returns.
+ * Shared numeric pad styled after the iOS Passcode screen.
  */
 @Composable
 fun PinPadScreen(
@@ -58,40 +55,48 @@ fun PinPadScreen(
     cancelLabel: String? = null,
     modifier: Modifier = Modifier
 ) {
+    val palette = iosPalette
     var pin by remember { mutableStateOf("") }
     var verifying by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     CenteredScrollColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 32.dp)
+        modifier = modifier.background(palette.groupedBackground),
+        contentPadding = PaddingValues(horizontal = 32.dp, vertical = 24.dp)
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 22.sp
+            ),
+            color = palette.label,
+            textAlign = TextAlign.Center
         )
         if (subtitle != null) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = palette.secondaryLabel,
                 textAlign = TextAlign.Center
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(28.dp))
 
-        // PIN dots
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Crisp iOS passcode dot rings
+        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             repeat(PIN_LENGTH) { index ->
+                val filled = index < pin.length
                 Box(
                     modifier = Modifier
-                        .size(14.dp)
+                        .size(13.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (index < pin.length) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant
+                        .background(if (filled) palette.label else Color.Transparent)
+                        .border(
+                            width = 1.25.dp,
+                            color = if (filled) palette.label else palette.tertiaryLabel,
+                            shape = CircleShape
                         )
                 )
             }
@@ -102,22 +107,22 @@ fun PinPadScreen(
             Text(
                 text = error,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
+                color = palette.destructive,
                 textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(12.dp))
         } else {
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(28.dp))
         }
 
-        // Number pad 3x4
+        // Number pad 3x4 (iOS circular key rhythm)
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             keys.chunked(3).forEach { rowKeys ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                     rowKeys.forEach { key ->
                         when (key) {
-                            "" -> Spacer(Modifier.size(72.dp))
+                            "" -> Spacer(Modifier.size(74.dp))
                             "del" -> PinKey(
                                 label = "",
                                 icon = true,
@@ -151,48 +156,64 @@ fun PinPadScreen(
         }
 
         if (onCancel != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = cancelLabel ?: stringResource(R.string.cancel),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                color = palette.accent,
                 modifier = Modifier
                     .clickable(enabled = !verifying) { onCancel() }
-                    .padding(12.dp)
+                    .padding(horizontal = 20.dp, vertical = 10.dp)
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PinKey(label: String, icon: Boolean, onClick: () -> Unit) {
-    Surface(
-        modifier = Modifier.size(72.dp),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        onClick = onClick
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            if (icon) {
-                androidx.compose.material3.Icon(
-                    imageVector = AppIcons.ArrowBack,
+    val palette = iosPalette
+    if (icon) {
+        Surface(
+            modifier = Modifier.size(74.dp),
+            shape = CircleShape,
+            color = Color.Transparent,
+            onClick = onClick
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = AppIcons.Backspace,
                     contentDescription = stringResource(R.string.pin_delete),
-                    tint = MaterialTheme.colorScheme.onSurface
+                    modifier = Modifier.size(26.dp),
+                    tint = palette.label
                 )
-            } else {
+            }
+        }
+    } else {
+        Surface(
+            modifier = Modifier.size(74.dp),
+            shape = CircleShape,
+            color = if (palette.isDark) palette.elevatedBackground else palette.cardBackground,
+            tonalElevation = 0.dp,
+            shadowElevation = 0.dp,
+            onClick = onClick
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.headlineLarge.copy(
+                        fontSize = 30.sp,
+                        lineHeight = 34.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = palette.label
                 )
             }
         }
     }
 }
 
-/** Full-screen PIN verification gate — opaque background so it fully covers
- *  whatever is underneath when used as an overlay. */
+/** Full-screen PIN verification gate — opaque background covering content beneath. */
 @Composable
 fun PinVerifyScreen(
     title: String,
@@ -203,10 +224,12 @@ fun PinVerifyScreen(
     onCancel: (() -> Unit)? = null,
     cancelLabel: String? = null
 ) {
-    Box(
+    val palette = iosPalette
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(palette.groupedBackground),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         PinPadScreen(
             title = title,
@@ -214,23 +237,23 @@ fun PinVerifyScreen(
             error = error,
             onPinEntered = onVerify,
             onCancel = onCancel,
-            cancelLabel = cancelLabel
+            cancelLabel = cancelLabel,
+            modifier = Modifier.weight(1f)
         )
         if (remainingAttempts != null) {
             Text(
                 text = stringResource(R.string.pin_attempts_left, remainingAttempts),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error,
+                color = palette.destructive,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 24.dp)
+                    .navigationBarsPadding()
+                    .padding(top = 4.dp, bottom = 16.dp)
             )
         }
     }
 }
 
-/** Two-step PIN setup: enter twice, with an optional validator (e.g. the
- *  self-destruct PIN must differ from the app PIN). */
+/** Two-step PIN setup: enter twice, with an optional validator. */
 @Composable
 fun PinSetupScreen(
     title: String,
@@ -244,7 +267,6 @@ fun PinSetupScreen(
     var step by remember { mutableStateOf(0) }
     var firstPin by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    // resolved once in composition — lambdas below are not composable contexts
     val mismatchText = stringResource(R.string.pin_mismatch)
     val confirmTitle = stringResource(R.string.pin_confirm_title)
 

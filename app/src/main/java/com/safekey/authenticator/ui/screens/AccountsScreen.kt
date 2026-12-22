@@ -2,6 +2,7 @@ package com.safekey.authenticator.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,16 +24,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,8 +41,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.safekey.authenticator.AccountUi
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
@@ -58,21 +56,20 @@ import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.CodeCard
 import com.safekey.authenticator.ui.components.FilterChipRow
 import com.safekey.authenticator.ui.components.IconButtonCompat
-import com.safekey.authenticator.ui.components.SimpleTopBar
+import com.safekey.authenticator.ui.components.IosActionSheet
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosPrimaryButton
+import com.safekey.authenticator.ui.components.IosSearchBar
+import com.safekey.authenticator.ui.components.IosSheetItem
+import com.safekey.authenticator.ui.theme.iosPalette
 
-private val ItemSpacingPx = 8.dp
-// Clears the standard 56dp FAB, Scaffold's 16dp offset, and 16dp above it.
-private val AccountListFabClearance = 88.dp
+private val ItemSpacingPx = 10.dp
+// Bottom breathing room above the home indicator (the + action moved into the iOS top bar).
+private val AccountListFabClearance = 24.dp
 
-/**
- * Floor, not a fixed height: the text-size setting can grow the title block
- * (title + subtitle + tag row) past what 96dp holds, and a fixed height would
- * clip it. At the default step the content is shorter than this, so the floor
- * wins and the card looks exactly as before.
- */
-private val CardMinHeightPx = 96.dp
+/** Floor height for account rows; expands cleanly when larger font scaling is enabled. */
+private val CardMinHeightPx = 74.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountsScreen(
     vm: MainViewModel,
@@ -91,6 +88,7 @@ fun AccountsScreen(
     val selectedTagIds by vm.selectedTagIds.collectAsState()
     val settings by vm.settings.collectAsState()
     val search by vm.searchQuery.collectAsState()
+    val palette = iosPalette
     // Saveable: the query lives in the ViewModel, so losing this flag across a
     // gate round-trip left the list filtered with no visible search bar.
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +101,7 @@ fun AccountsScreen(
         } else null
 
     Scaffold(
+        containerColor = palette.groupedBackground,
         topBar = {
             if (searching) {
                 SearchTopBar(
@@ -114,37 +113,19 @@ fun AccountsScreen(
                     }
                 )
             } else {
-                SimpleTopBar(
+                AccountsHomeHeader(
                     title = stringResource(R.string.app_name),
-                    actions = {
-                        IconButtonCompat(
-                            icon = AppIcons.Search,
-                            contentDescription = stringResource(R.string.search_hint),
-                            onClick = { searching = true }
-                        )
-                        IconButtonCompat(
-                            icon = AppIcons.Settings,
-                            contentDescription = stringResource(R.string.settings_title),
-                            onClick = onOpenSettings
-                        )
-                    }
+                    onSearch = { searching = true },
+                    onAdd = { showAddSheet = true },
+                    onSettings = onOpenSettings
                 )
-            }
-        },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddSheet = true },
-                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Icon(AppIcons.Add, contentDescription = stringResource(R.string.add_account))
             }
         }
     ) { padding ->
         val layoutDirection = LocalLayoutDirection.current
         val bottomInset = padding.calculateBottomPadding()
-        // The list draws to the window edge. Its tail scrolls above the FAB and
-        // navigation bar; the other states stay within the safe area as before.
+        // The list draws to the window edge. Its tail scrolls above the
+        // navigation bar; the other states stay within the safe area.
         val bodyPadding = PaddingValues(
             start = padding.calculateStartPadding(layoutDirection),
             top = padding.calculateTopPadding(),
@@ -171,7 +152,7 @@ fun AccountsScreen(
                     !showAccountList -> Text(
                         text = stringResource(R.string.no_results),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = palette.secondaryLabel,
                         modifier = Modifier.align(Alignment.Center)
                     )
                     else -> AccountList(
@@ -188,7 +169,7 @@ fun AccountsScreen(
                         onOpen = onOpenDetail,
                         filterRow = filterRow,
                         contentPadding = PaddingValues(
-                            top = if (filterRow == null) 4.dp else 0.dp,
+                            top = if (filterRow == null) 12.dp else 8.dp,
                             bottom = bottomInset + AccountListFabClearance
                         ),
                         state = listState
@@ -199,180 +180,180 @@ fun AccountsScreen(
     }
 
     if (showAddSheet) {
-        AddAccountSheet(
-            onScan = {
-                showAddSheet = false
-                onAddScan()
-            },
-            onManual = {
-                showAddSheet = false
-                onAddManual()
-            },
-            onPaste = {
-                showAddSheet = false
-                onAddPaste()
-            },
-            onDismiss = { showAddSheet = false }
+        IosActionSheet(
+            title = stringResource(R.string.add_account),
+            cancelLabel = stringResource(R.string.cancel),
+            onDismiss = { showAddSheet = false },
+            items = listOf(
+                IosSheetItem(
+                    label = stringResource(R.string.scan_qr),
+                    icon = AppIcons.QrCodeScanner,
+                    onClick = {
+                        showAddSheet = false
+                        onAddScan()
+                    }
+                ),
+                IosSheetItem(
+                    label = stringResource(R.string.enter_manually),
+                    icon = AppIcons.Keyboard,
+                    onClick = {
+                        showAddSheet = false
+                        onAddManual()
+                    }
+                ),
+                IosSheetItem(
+                    label = stringResource(R.string.paste_uri),
+                    icon = AppIcons.ContentPaste,
+                    onClick = {
+                        showAddSheet = false
+                        onAddPaste()
+                    }
+                )
+            )
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountsHomeHeader(
+    title: String,
+    onSearch: () -> Unit,
+    onAdd: () -> Unit,
+    onSettings: () -> Unit
+) {
+    val palette = iosPalette
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(palette.navBarBackground)
+            .statusBarsPadding()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 6.dp, top = 8.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineLarge.copy(
+                    fontSize = 30.sp,
+                    lineHeight = 36.sp,
+                    fontWeight = FontWeight.Bold
+                ),
+                color = palette.label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            IconButtonCompat(
+                icon = AppIcons.MagnifyingGlass,
+                contentDescription = stringResource(R.string.search_hint),
+                onClick = onSearch,
+                tint = palette.accent
+            )
+            IconButtonCompat(
+                icon = AppIcons.Plus,
+                contentDescription = stringResource(R.string.add_account),
+                onClick = onAdd,
+                tint = palette.accent
+            )
+            IconButtonCompat(
+                icon = AppIcons.Settings,
+                contentDescription = stringResource(R.string.settings_title),
+                onClick = onSettings,
+                tint = palette.accent
+            )
+        }
+        IosHairline()
+    }
+}
+
 @Composable
 private fun SearchTopBar(
     query: String,
     onQueryChange: (String) -> Unit,
     onClose: () -> Unit
 ) {
-    Row(
+    val palette = iosPalette
+    Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(palette.navBarBackground)
             .statusBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            modifier = Modifier.weight(1f),
-            placeholder = { Text(stringResource(R.string.search_hint)) },
-            singleLine = true,
-            shape = RoundedCornerShape(28.dp)
+        IosSearchBar(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = stringResource(R.string.search_hint),
+            cancelLabel = stringResource(R.string.cancel),
+            onCancel = onClose
         )
-        IconButtonCompat(
-            icon = AppIcons.Close,
-            contentDescription = stringResource(R.string.close),
-            onClick = onClose
-        )
+        IosHairline()
     }
 }
 
 @Composable
 private fun EmptyState(onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    val palette = iosPalette
     Column(
         modifier = modifier
-            .padding(32.dp)
+            .padding(horizontal = 36.dp, vertical = 24.dp)
             .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(
             imageVector = AppIcons.Security,
             contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+            modifier = Modifier.size(52.dp),
+            tint = palette.tertiaryLabel
         )
         Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.empty_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
+            color = palette.label,
+            textAlign = TextAlign.Center
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         Text(
             text = stringResource(R.string.empty_desc),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = palette.secondaryLabel,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(24.dp))
-        ExtendedFloatingActionButton(
-            onClick = onAdd,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            icon = { Icon(AppIcons.Add, contentDescription = null) },
-            text = { Text(stringResource(R.string.empty_action)) }
+        IosPrimaryButton(
+            text = stringResource(R.string.empty_action),
+            icon = AppIcons.Plus,
+            onClick = onAdd
         )
     }
 }
 
-/** Shown while the account feed is still loading and decrypting (cold
- *  start). Replaces the empty-state flash; the real empty state only
- *  renders after the feed has actually delivered a batch. */
+/** Shown while the account feed is still loading and decrypting (cold start). */
 @Composable
 private fun LoadingState(modifier: Modifier = Modifier) {
+    val palette = iosPalette
     Column(
         modifier = modifier.padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(20.dp),
-            strokeWidth = 2.dp
+            modifier = Modifier.size(22.dp),
+            strokeWidth = 2.dp,
+            color = palette.secondaryLabel
         )
         Spacer(Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.loading),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = palette.secondaryLabel
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun AddAccountSheet(
-    onScan: () -> Unit,
-    onManual: () -> Unit,
-    onPaste: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.add_account),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
-            )
-            AddSheetRow(
-                icon = AppIcons.QrCodeScanner,
-                title = stringResource(R.string.scan_qr),
-                onClick = onScan
-            )
-            AddSheetRow(
-                icon = AppIcons.Keyboard,
-                title = stringResource(R.string.enter_manually),
-                onClick = onManual
-            )
-            AddSheetRow(
-                icon = AppIcons.ContentPaste,
-                title = stringResource(R.string.paste_uri),
-                onClick = onPaste
-            )
-        }
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun AddSheetRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(start = 16.dp),
-            color = MaterialTheme.colorScheme.onSurface
-        )
-    }
-}
-
-/** Plain (non-draggable) account list — ordering comes from the sort mode
- *  setting instead of drag gestures. */
+/** Plain (non-draggable) account list — ordering comes from the sort mode setting. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AccountList(

@@ -268,11 +268,12 @@ fun ExportToOthersScreen(
                 Text(text = it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
             }
 
-            Button(
+            com.safekey.authenticator.ui.components.IosPrimaryButton(
+                text = stringResource(R.string.export_other_button),
                 onClick = { confirmPlaintextExport { startExport() } },
                 enabled = !working && !preparingGoogle,
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(stringResource(R.string.export_other_button)) }
+            )
             Spacer(Modifier.height(8.dp))
         }
     }
@@ -282,71 +283,71 @@ fun ExportToOthersScreen(
     }
 
     if (pendingPlaintextExport != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = null,
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(text = "\uD83D\uDE2D", fontSize = 64.sp, textAlign = TextAlign.Center)
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.farewell_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.farewell_body),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val action = pendingPlaintextExport
-                    pendingPlaintextExport = null
-                    leaving = true
-                    action?.invoke()
-                }) { Text(stringResource(R.string.farewell_leave)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    pendingPlaintextExport = null
-                }) { Text(stringResource(R.string.farewell_keep)) }
+        com.safekey.authenticator.ui.components.IosAlertDialog(
+            title = stringResource(R.string.farewell_title),
+            actions = listOf(
+                com.safekey.authenticator.ui.components.IosDialogAction(
+                    label = stringResource(R.string.farewell_keep),
+                    bold = true,
+                    onClick = { pendingPlaintextExport = null }
+                ),
+                com.safekey.authenticator.ui.components.IosDialogAction(
+                    label = stringResource(R.string.farewell_leave),
+                    destructive = true,
+                    onClick = {
+                        val action = pendingPlaintextExport
+                        pendingPlaintextExport = null
+                        leaving = true
+                        action?.invoke()
+                    }
+                )
+            )
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(text = "\uD83D\uDE2D", fontSize = 52.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.farewell_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = com.safekey.authenticator.ui.theme.iosPalette.secondaryLabel,
+                    textAlign = TextAlign.Center
+                )
             }
-        )
+        }
     }
 
     if (showGoodbye) {
-        AlertDialog(
-            onDismissRequest = {},
+        com.safekey.authenticator.ui.components.IosAlertDialog(
             title = null,
-            text = {
-                DialogBodyText(
-                    stringResource(R.string.farewell_bye_body),
-                    style = MaterialTheme.typography.bodyLarge
+            actions = listOf(
+                com.safekey.authenticator.ui.components.IosDialogAction(
+                    label = stringResource(R.string.farewell_bye_words),
+                    onClick = {
+                        showGoodbye = false
+                        sendFeedbackWithLog(context, vm)
+                        onDone()
+                    }
+                ),
+                com.safekey.authenticator.ui.components.IosDialogAction(
+                    label = stringResource(R.string.farewell_bye_ok),
+                    bold = true,
+                    onClick = {
+                        showGoodbye = false
+                        onDone()
+                    }
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    showGoodbye = false
-                    onDone()
-                }) { Text(stringResource(R.string.farewell_bye_ok)) }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    showGoodbye = false
-                    sendFeedbackWithLog(context, vm)
-                    onDone()
-                }) { Text(stringResource(R.string.farewell_bye_words)) }
-            }
-        )
+            )
+        ) {
+            DialogBodyText(
+                stringResource(R.string.farewell_bye_body),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
     }
 }
 
@@ -357,6 +358,7 @@ private fun FormatCard(
     selected: Boolean,
     onSelect: () -> Unit
 ) {
+    val palette = com.safekey.authenticator.ui.theme.iosPalette
     val title = when (format) {
         ExportFormat.OTP_LINKS -> stringResource(R.string.export_other_fmt_links)
         ExportFormat.AEGIS_JSON -> stringResource(R.string.export_other_fmt_aegis)
@@ -367,22 +369,40 @@ private fun FormatCard(
         ExportFormat.AEGIS_JSON -> stringResource(R.string.export_other_fmt_aegis_desc)
         ExportFormat.KEEPASS_CSV -> stringResource(R.string.export_other_fmt_csv_desc)
     }
-    Card(modifier = Modifier.fillMaxWidth()) {
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = palette.cardBackground,
+        tonalElevation = 0.dp
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .selectable(selected = selected, onClick = onSelect)
-                .padding(12.dp)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            RadioButton(selected = selected, onClick = onSelect)
-            Spacer(Modifier.width(8.dp))
-            Column {
-                Text(text = title, style = MaterialTheme.typography.titleSmall)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    ),
+                    color = palette.label
+                )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = palette.secondaryLabel
+                )
+            }
+            if (selected) {
+                Icon(
+                    imageVector = AppIcons.Checkmark,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = palette.accent
                 )
             }
         }
@@ -397,30 +417,41 @@ private fun TransferActionCard(
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    val palette = com.safekey.authenticator.ui.theme.iosPalette
+    val badgeColor = if (icon == AppIcons.Security) palette.green else palette.accent
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = palette.cardBackground,
+        tonalElevation = 0.dp
+    ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = enabled, onClick = onClick)
-                .padding(12.dp)
+                .padding(horizontal = 16.dp, vertical = 13.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Match the radio-button slot in the format cards above.
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(8.dp))
-            Column {
+            com.safekey.authenticator.ui.components.IosIconBadge(
+                icon = icon,
+                backgroundColor = if (enabled) badgeColor else palette.tertiaryLabel
+            )
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold
+                    ),
+                    color = if (enabled) palette.label else palette.tertiaryLabel
                 )
                 Text(
                     text = description,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = palette.secondaryLabel
                 )
             }
+            com.safekey.authenticator.ui.components.IosDisclosureChevron()
         }
     }
 }

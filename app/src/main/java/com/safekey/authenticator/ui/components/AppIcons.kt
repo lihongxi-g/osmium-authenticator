@@ -2,6 +2,8 @@ package com.safekey.authenticator.ui.components
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
@@ -183,5 +185,72 @@ object AppIcons {
     /** Material Symbols "vibration" — the haptic-feedback settings row. */
     val Vibration: ImageVector by lazy {
         icon("vibration", "M0 15h2V9H0v6zm3 2h2V7H3v10zm19-8v6h2V9h-2zm-3 8h2V7h-2v10zM16.5 3h-9C6.67 3 6 3.67 6 4.5v15c0 .83.67 1.5 1.5 1.5h9c.83 0 1.5-.67 1.5-1.5v-15c0-.83-.67-1.5-1.5-1.5zM16 19H8V5h8v14z")
+    }
+
+    private fun strokeIcon(
+        name: String,
+        pathData: String,
+        strokeWidth: Float = 2.1f
+    ): ImageVector =
+        ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        )
+            .addPath(
+                pathData = PathParser().parsePathString(pathData).toNodes(),
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = strokeWidth,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            )
+            .build()
+
+    /** iOS navigation back chevron (`<`). */
+    val ChevronLeft: ImageVector by lazy {
+        strokeIcon("chevron_left", "M15 5L8 12L15 19", strokeWidth = 2.4f)
+    }
+
+    /** iOS list disclosure chevron (`>`). */
+    val ChevronRight: ImageVector by lazy {
+        strokeIcon("chevron_right", "M9.5 6L15.5 12L9.5 18", strokeWidth = 2.2f)
+    }
+
+    /** iOS selection checkmark (clean rounded stroke). */
+    val Checkmark: ImageVector by lazy {
+        strokeIcon("checkmark", "M5.5 12.5L10 17L18.5 7.5", strokeWidth = 2.3f)
+    }
+
+    /** iOS navigation bar plus button (`+`). */
+    val Plus: ImageVector by lazy {
+        strokeIcon("plus", "M12 5V19M5 12H19", strokeWidth = 2.2f)
+    }
+
+    /** iOS search magnifying glass. */
+    val MagnifyingGlass: ImageVector by lazy {
+        strokeIcon(
+            "magnifying_glass",
+            "M11 4.5C7.41 4.5 4.5 7.41 4.5 11C4.5 14.59 7.41 17.5 11 17.5C14.59 17.5 17.5 14.59 17.5 11C17.5 7.41 14.59 4.5 11 4.5ZM16 16L20 20",
+            strokeWidth = 2.0f
+        )
+    }
+
+    /** iOS filled circle-x clear glyph for search inputs. */
+    val ClearCircle: ImageVector by lazy {
+        icon(
+            "clear_circle",
+            "M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10 -4.47 10 -10S17.53 2 12 2zm4.3 12.89a1 1 0 0 1 -1.41 1.41L12 13.41 9.11 16.3a1 1 0 0 1 -1.41 -1.41L10.59 12 7.7 9.11A1 1 0 1 1 9.11 7.7L12 10.59l2.89 -2.89a1 1 0 1 1 1.41 1.41L13.41 12l2.89 2.89z"
+        )
+    }
+
+    /** iOS keypad delete/backspace icon (clean stroked outline). */
+    val Backspace: ImageVector by lazy {
+        strokeIcon(
+            "backspace",
+            "M20 7H9L4 12L9 17H20A1.5 1.5 0 0 0 21.5 15.5V8.5A1.5 1.5 0 0 0 20 7ZM12.5 10L16.5 14M16.5 10L12.5 14",
+            strokeWidth = 1.9f
+        )
     }
 }

@@ -12,16 +12,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,28 +29,38 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.safekey.authenticator.MainViewModel
 import com.safekey.authenticator.R
-import com.safekey.authenticator.data.AppSettings
 import com.safekey.authenticator.model.Account
 import com.safekey.authenticator.security.ClipboardHelper
+import com.safekey.authenticator.ui.components.AccountIcon
 import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.IconButtonCompat
+import com.safekey.authenticator.ui.components.IosAlertDialog
+import com.safekey.authenticator.ui.components.IosCountdownRing
+import com.safekey.authenticator.ui.components.IosDialogAction
+import com.safekey.authenticator.ui.components.IosDisclosureChevron
+import com.safekey.authenticator.ui.components.IosGroupedCard
+import com.safekey.authenticator.ui.components.IosGroupedList
+import com.safekey.authenticator.ui.components.IosHairline
+import com.safekey.authenticator.ui.components.IosIconBadge
+import com.safekey.authenticator.ui.components.IosTintedButton
 import com.safekey.authenticator.ui.components.SimpleTopBar
-import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.components.rememberCodeReveal
+import com.safekey.authenticator.ui.components.scrollBelowTopBar
 import com.safekey.authenticator.ui.theme.LocalFontScale
+import com.safekey.authenticator.ui.theme.iosPalette
 import com.safekey.authenticator.ui.theme.monospaceFamily
 
 /**
  * Account detail. Viewing the raw secret and editing the account are both
  * protected: biometric / system credential / Osmium PIN, any one passes.
- * Entering the self-destruct PIN in the PIN prompt still destroys all data.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScreen(
     vm: MainViewModel,
@@ -70,11 +76,10 @@ fun DetailScreen(
     val settings by vm.settings.collectAsState()
     val ui = uiList.firstOrNull { it.account.id == accountId }
     val context = LocalContext.current
+    val palette = iosPalette
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSecret by remember { mutableStateOf(false) }
-    // Hidden codes: tap once to read the digits in place, tap again to copy.
     val codeReveal = rememberCodeReveal()
-    // null | "view" | "edit" — protected action awaiting verification
     var pendingAction by remember { mutableStateOf<String?>(null) }
     var pinMode by remember { mutableStateOf(false) }
     var pinError by remember { mutableStateOf<String?>(null) }
@@ -93,6 +98,7 @@ fun DetailScreen(
 
     Box(Modifier.fillMaxSize()) {
         Scaffold(
+            containerColor = palette.groupedBackground,
             topBar = {
                 SimpleTopBar(
                     title = stringResource(R.string.account_detail),
@@ -103,20 +109,8 @@ fun DetailScreen(
                             IconButtonCompat(
                                 icon = AppIcons.Edit,
                                 contentDescription = stringResource(R.string.edit),
-                                onClick = {
-                                    if (!locked) pendingAction = "edit"
-                                },
-                                tint = if (locked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            IconButtonCompat(
-                                icon = AppIcons.Delete,
-                                contentDescription = stringResource(R.string.delete),
-                                onClick = {
-                                    if (!locked) pendingAction = "delete"
-                                },
-                                tint = if (locked) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-                                else MaterialTheme.colorScheme.onSurfaceVariant
+                                onClick = { if (!locked) pendingAction = "edit" },
+                                tint = if (locked) palette.tertiaryLabel else palette.accent
                             )
                         }
                     }
@@ -128,36 +122,64 @@ fun DetailScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .scrollBelowTopBar(padding)
-                    .padding(16.dp),
+                    .padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(Modifier.height(16.dp))
+                if (settings.showIcons || account.hasIcon) {
+                    AccountIcon(
+                        account = account,
+                        size = 56.dp,
+                        fallbackLetter = settings.letterIcons,
+                        modifier = Modifier.padding(bottom = 12.dp)
+                    )
+                }
                 Text(
                     text = account.displayTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    color = palette.label,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
-                Text(
-                    text = account.displaySubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(24.dp))
+                if (account.displaySubtitle.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = account.displaySubtitle,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.secondaryLabel,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                }
+                Spacer(Modifier.height(22.dp))
 
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                // Prominent code card
+                IosGroupedCard(cornerRadius = 14.dp) {
                     val codeMasked = settings.hideCodes && !codeReveal.revealed
+                    val rawFormatted = when {
+                        ui.code.length == 6 && ui.code.all(Char::isDigit) ->
+                            "${ui.code.substring(0, 3)} ${ui.code.substring(3)}"
+                        ui.code.length == 8 && ui.code.all(Char::isDigit) ->
+                            "${ui.code.substring(0, 4)} ${ui.code.substring(4)}"
+                        else -> ui.code
+                    }
+                    val codeText = if (codeMasked) "\u2022\u2022\u2022\u2022\u2022\u2022" else rawFormatted
+                    val expiring = !ui.isHotp && ui.remainingSeconds <= 5
+                    val warning = !ui.isHotp && ui.remainingSeconds <= 10
+                    val codeColor = when {
+                        codeMasked -> palette.secondaryLabel
+                        expiring -> palette.destructive
+                        warning -> palette.orange
+                        else -> palette.accent
+                    }
+
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(onClickLabel = stringResource(
-                                if (codeMasked) R.string.tap_to_reveal else R.string.copy_code
-                            )) {
+                            .clickable(
+                                onClickLabel = stringResource(
+                                    if (codeMasked) R.string.tap_to_reveal else R.string.copy_code
+                                )
+                            ) {
                                 if (codeMasked) {
                                     codeReveal.show()
                                 } else {
@@ -166,142 +188,130 @@ fun DetailScreen(
                                     vm.showToast(context.getString(R.string.code_copied))
                                 }
                             }
-                            .padding(vertical = 24.dp),
+                            .padding(horizontal = 20.dp, vertical = 26.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // The code is the one piece of text that must never be
-                        // cut, so it does not ride a type token: it gets its own
-                        // size, capped by the width actually available.
-                        val codeText =
-                            if (codeMasked) "\u2022\u2022\u2022\u2022\u2022\u2022" else ui.code
                         val fontScale = LocalFontScale.current
                         val chars = codeText.length.coerceAtLeast(1)
                         BoxWithConstraints(
                             modifier = Modifier.fillMaxWidth(),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Monospace advance is ~0.62em; the 4sp tracking adds
-                            // 4/36em per gap. Fitting in sp lets the system font
-                            // scale and the density cancel out.
-                            val emUnits = chars * 0.62f + (chars - 1) * (4f / 36f)
+                            val emUnits = chars * 0.64f + (chars - 1) * (2.5f / 36f)
                             val fit = with(LocalDensity.current) { (maxWidth / emUnits).toSp() }
-                            val base = 36.sp * fontScale
-                            // TextUnit is not Comparable; both values are sp here,
-                            // so comparing the numbers is the same thing.
+                            val base = 36.sp * fontScale.coerceAtMost(1.4f)
                             val size = if (fit.value < base.value) fit else base
                             Text(
                                 text = codeText,
-                                style = MaterialTheme.typography.headlineSmall.copy(
+                                style = MaterialTheme.typography.headlineLarge.copy(
                                     fontFamily = monospaceFamily,
+                                    fontFeatureSettings = "tnum",
+                                    fontWeight = FontWeight.SemiBold,
                                     fontSize = size,
-                                    letterSpacing = 4.sp * fontScale
+                                    lineHeight = size * 1.15f,
+                                    letterSpacing = 2.sp * fontScale.coerceAtMost(1.3f)
                                 ),
-                                color = if (ui.remainingSeconds <= 5) MaterialTheme.colorScheme.error
-                                else MaterialTheme.colorScheme.primary,
-                                maxLines = 1
+                                color = codeColor,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(12.dp))
                         if (ui.isHotp) {
                             Text(
                                 text = stringResource(R.string.hotp_counter, account.counter),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                color = palette.secondaryLabel
                             )
-                            Spacer(Modifier.height(4.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    vm.incrementCounter(account.id)
-                                }
-                            ) {
-                                Text(stringResource(R.string.hotp_next))
-                            }
+                            Spacer(Modifier.height(12.dp))
+                            IosTintedButton(
+                                text = stringResource(R.string.hotp_next),
+                                onClick = { vm.incrementCounter(account.id) }
+                            )
                         } else {
-                            Text(
-                                text = stringResource(R.string.seconds_remaining, ui.remainingSeconds),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                IosCountdownRing(
+                                    remainingFraction = 1f - ui.periodFraction,
+                                    remainingSeconds = ui.remainingSeconds,
+                                    size = 18.dp,
+                                    strokeWidth = 2.2.dp
+                                )
+                                Text(
+                                    text = stringResource(R.string.seconds_remaining, ui.remainingSeconds),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                                    color = when {
+                                        expiring -> palette.destructive
+                                        warning -> palette.orange
+                                        else -> palette.secondaryLabel
+                                    }
+                                )
+                            }
                         }
-                        Spacer(Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
                             Icon(
                                 imageVector = if (codeMasked) AppIcons.Visibility else AppIcons.ContentCopy,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                modifier = Modifier.size(14.dp),
+                                tint = palette.tertiaryLabel
                             )
                             Text(
                                 text = stringResource(
                                     if (codeMasked) R.string.tap_to_reveal else R.string.copy_code
                                 ),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 6.dp)
+                                style = MaterialTheme.typography.labelSmall,
+                                color = palette.secondaryLabel
                             )
                         }
                     }
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = if (account.isHotp)
                         stringResource(R.string.hotp_params, account.algorithm, account.digits)
                     else
                         stringResource(R.string.totp_params, account.algorithm, account.digits, account.period),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = palette.secondaryLabel,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp)
                 )
 
-                Spacer(Modifier.height(24.dp))
-                if (!showSecret) {
-                    OutlinedButton(
-                        onClick = {
-                            if (settings.hideCodes) {
-                                vm.showToast(context.getString(R.string.hide_codes_blocks_secret))
-                            } else {
-                                pendingAction = "view"
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !settings.hideCodes
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Visibility,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = stringResource(R.string.show_secret),
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
-                } else {
-                    Card(
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        modifier = Modifier.fillMaxWidth()
+                Spacer(Modifier.height(22.dp))
+
+                if (showSecret) {
+                    IosGroupedCard(
+                        backgroundColor = palette.destructiveTint,
+                        cornerRadius = 12.dp
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.secret_label),
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onErrorContainer
+                                    color = palette.destructive
                                 )
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = account.secret,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monospaceFamily),
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    maxLines = 3,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = monospaceFamily,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = palette.label,
+                                    maxLines = 4,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -312,52 +322,75 @@ fun DetailScreen(
                                     ClipboardHelper.copy(context, account.secret)
                                     vm.showToast(context.getString(R.string.code_copied))
                                 },
-                                tint = MaterialTheme.colorScheme.onErrorContainer
+                                tint = palette.destructive
                             )
                         }
                     }
+                    Spacer(Modifier.height(16.dp))
                 }
 
-                Spacer(Modifier.height(24.dp))
-                OutlinedButton(
-                    onClick = {
-                        if (settings.hideCodes) {
-                            vm.showToast(context.getString(R.string.hide_codes_blocks_secret))
-                        } else {
-                            pendingAction = "share"
+                // Grouped actions list (iOS Settings / Passwords style)
+                IosGroupedList(
+                    rows = buildList {
+                        if (!showSecret) {
+                            add {
+                                DetailActionRow(
+                                    icon = AppIcons.Visibility,
+                                    badgeColor = palette.accent,
+                                    label = stringResource(R.string.show_secret),
+                                    enabled = !settings.hideCodes,
+                                    onClick = {
+                                        if (settings.hideCodes) {
+                                            vm.showToast(context.getString(R.string.hide_codes_blocks_secret))
+                                        } else {
+                                            pendingAction = "view"
+                                        }
+                                    }
+                                )
+                            }
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !settings.hideCodes && !account.isSteam
-                ) {
-                    Icon(
-                        imageVector = AppIcons.QrCodeScanner,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.share_account),
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
-                }
+                        add {
+                            DetailActionRow(
+                                icon = AppIcons.QrCodeScanner,
+                                badgeColor = palette.indigo,
+                                label = stringResource(R.string.share_account),
+                                enabled = !settings.hideCodes && !account.isSteam,
+                                onClick = {
+                                    if (settings.hideCodes) {
+                                        vm.showToast(context.getString(R.string.hide_codes_blocks_secret))
+                                    } else {
+                                        pendingAction = "share"
+                                    }
+                                }
+                            )
+                        }
+                    }
+                )
 
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { pendingAction = "delete" },
+                Spacer(Modifier.height(20.dp))
+
+                // Classic iOS standalone destructive button cell
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.cardBackground,
                     enabled = !settings.hideCodes,
-                    modifier = Modifier.fillMaxWidth()
+                    onClick = { pendingAction = "delete" }
                 ) {
-                    Icon(
-                        imageVector = AppIcons.Delete,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        text = stringResource(R.string.delete),
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(start = 8.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = stringResource(R.string.delete),
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                            color = if (settings.hideCodes) palette.tertiaryLabel else palette.destructive
+                        )
+                    }
                 }
             }
         }
@@ -392,88 +425,142 @@ fun DetailScreen(
         // ---- verification method chooser ----
         val action = pendingAction
         if (action != null && !pinMode) {
-            AlertDialog(
-                onDismissRequest = {},
-                title = { Text(stringResource(R.string.verify_title)) },
-                text = {
-                    Column {
-                        if (onRequireBiometric != null) {
-                            VerifyOption(
-                                icon = AppIcons.Fingerprint,
-                                label = stringResource(R.string.verify_biometric)
-                            ) {
-                                pendingAction = null
-                                onRequireBiometric { executeAction(action) }
-                            }
+            IosAlertDialog(
+                title = stringResource(R.string.verify_title),
+                actions = listOf(
+                    IosDialogAction(
+                        label = stringResource(R.string.cancel),
+                        onClick = { pendingAction = null },
+                        bold = true
+                    )
+                )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    var count = 0
+                    if (onRequireBiometric != null) {
+                        VerifyOption(
+                            icon = AppIcons.Fingerprint,
+                            label = stringResource(R.string.verify_biometric)
+                        ) {
+                            pendingAction = null
+                            onRequireBiometric { executeAction(action) }
                         }
-                        if (onRequireCredential != null) {
-                            VerifyOption(
-                                icon = AppIcons.Security,
-                                label = stringResource(R.string.verify_credential)
-                            ) {
-                                pendingAction = null
-                                onRequireCredential { executeAction(action) }
-                            }
-                        }
-                        if (hasPin) {
-                            VerifyOption(
-                                icon = AppIcons.Keyboard,
-                                label = stringResource(R.string.verify_pin)
-                            ) {
-                                pinMode = true
-                                pinError = null
-                            }
-                        }
+                        count++
                     }
-                },
-                confirmButton = {
-                    TextButton(onClick = { pendingAction = null }) {
-                        Text(stringResource(R.string.cancel))
+                    if (onRequireCredential != null) {
+                        if (count > 0) IosHairline()
+                        VerifyOption(
+                            icon = AppIcons.Security,
+                            label = stringResource(R.string.verify_credential)
+                        ) {
+                            pendingAction = null
+                            onRequireCredential { executeAction(action) }
+                        }
+                        count++
+                    }
+                    if (hasPin) {
+                        if (count > 0) IosHairline()
+                        VerifyOption(
+                            icon = AppIcons.Keyboard,
+                            label = stringResource(R.string.verify_pin)
+                        ) {
+                            pinMode = true
+                            pinError = null
+                        }
                     }
                 }
-            )
+            }
         }
     }
 
     if (showDeleteDialog && account != null) {
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.delete_title)) },
-            text = { Text(stringResource(R.string.delete_message, account.displayTitle)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                    vm.deleteAccount(account)
-                    onDeleted()
-                }) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.cancel)) }
-            }
-        )
+        IosAlertDialog(
+            title = stringResource(R.string.delete_title),
+            actions = listOf(
+                IosDialogAction(
+                    label = stringResource(R.string.cancel),
+                    onClick = { showDeleteDialog = false }
+                ),
+                IosDialogAction(
+                    label = stringResource(R.string.delete),
+                    destructive = true,
+                    bold = true,
+                    onClick = {
+                        showDeleteDialog = false
+                        vm.deleteAccount(account)
+                        onDeleted()
+                    }
+                )
+            )
+        ) {
+            Text(
+                text = stringResource(R.string.delete_message, account.displayTitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.secondaryLabel,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
 @Composable
-private fun VerifyOption(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
+private fun DetailActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    badgeColor: androidx.compose.ui.graphics.Color,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val palette = iosPalette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        IosIconBadge(
+            icon = icon,
+            backgroundColor = if (enabled) badgeColor else palette.tertiaryLabel
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (enabled) palette.label else palette.tertiaryLabel,
+            modifier = Modifier.weight(1f)
+        )
+        IosDisclosureChevron()
+    }
+}
+
+@Composable
+private fun VerifyOption(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit
+) {
+    val palette = iosPalette
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() }
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.onSurface
+            tint = palette.accent
         )
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 12.dp)
+            color = palette.label,
+            modifier = Modifier.weight(1f)
         )
+        IosDisclosureChevron()
     }
 }
