@@ -13,7 +13,7 @@ The app itself fetches the Terms of Use and Privacy Policy from osmium.im when y
 - **Import from another authenticator** — migrate in Settings → Data: Google Authenticator transfer QR codes, or plaintext export files of Aegis, 2FAS, Raivo OTP, andOTP, FreeOTP/FreeOTP+, Stratum/Authenticator Pro, Proton Authenticator and Bitwarden (JSON or CSV), plus any otpauth link list (Ente Auth, Google Auth URI export) and any CSV carrying otpauth links (KeePassXC, 1Password, Dashlane); the format is detected automatically and every entry is previewed with checkboxes before merging; unsupported entries are listed with a reason instead of being silently dropped
 - **Export to another authenticator** — the migration exit door, in two shapes: **straight into Google Authenticator as QR codes** (`otpauth-migration`, ten accounts per code, paged when there are more, with the entries that format cannot carry listed up front), or to a file — otpauth link list (.txt), Aegis plaintext vault (.json) or KeePassXC CSV (.csv). Files are plaintext by nature, so the screen states that, and nothing is produced before the identity check
 - **Encrypted export** — write selected accounts to a password-protected `.osmium` file for other authenticators that implement the [public format](docs/osmium-migration-format.md); restoring into Osmium uses the encrypted backup, not this file
-- **Appearance in one place** — Settings → Appearance now gathers theme, font, text size, vibration, sorting, tags and language; each row opens its own page, so the main settings list stays short
+- **Appearance in one place** — Settings → Appearance gathers theme, font, text size, vibration, sorting, tags and language. The optional Gaussian blur for top bars is on by default on Android 12 and later; without dynamic colors the default palette is blue-grey.
 - **Interface font** — the system font or **Literata**, each previewed in its own typeface; plus a **weight slider** whose every stop is a real bundled font file (Literata 400–900), so a heavier setting always renders heavier text. Codes deliberately stay monospace. The bundled face has no Chinese glyphs: a Chinese interface always uses the system font, and the font page explains that instead of offering settings that would do nothing (with a shortcut to the language page)
 - **Text size** — a 80–200% slider behind a master switch, applied on top of the system font scale, with a live preview and a ceiling that keeps the PIN keypad and account cards intact
 - **Vibration feedback** — a master switch and a 0–100% intensity slider. Every click gets a tick (buttons, switches, settings rows, the PIN keypad); scrolling, dragging and the swipe-back gesture stay silent. The app drives the vibrator itself, so it works even when the system touch-feedback switch is off
@@ -50,15 +50,15 @@ The live test page at **https://otp.osmium.im** supports TOTP, HOTP and Steam Gu
 
 ## Download
 
-Latest stable release: **Osmium v2.7.0.4** (`versionCode 984`, one universal APK carrying arm64-v8a, armeabi-v7a, x86 and x86_64 — there is no ABI to pick):
+Latest stable release: **Osmium v2.7.0.5** (`versionCode 987`, one universal APK carrying arm64-v8a, armeabi-v7a, x86 and x86_64 — there is no ABI to pick):
 
 | File | Architectures | Download |
 |---|---|---|
-| `osmium-2.7.0.4.apk` | arm64-v8a, armeabi-v7a, x86, x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.4/osmium-2.7.0.4.apk) |
+| `osmium-2.7.0.5.apk` | arm64-v8a, armeabi-v7a, x86, x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.5/osmium-2.7.0.5.apk) |
 
 Signing certificate SHA-256 fingerprint: `B65BB0131CAA22C45D99EA4E2C3E99B3980EAE0DC5647190F41A2878E6D88412`.
 
-Verify the APK with `SHA256SUMS.txt` on the [GitHub Release page](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.4). See the [release notes](release-notes-v2.7.0.4.md) for changes.
+Verify the APK with `SHA256SUMS.txt` on the [GitHub Release page](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.5). See the [release notes](release-notes-v2.7.0.5.md) for changes.
 
 ### F-Droid
 

@@ -1,0 +1,3 @@
+Added optional Gaussian blur for the top bar on Android 12 and later.
+Switched the default non-dynamic palette to blue-grey.
+Fixed Literata font-loading stutter and restored the system locale when switching back to the system language.
