@@ -12,29 +12,27 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
 import kotlin.math.roundToInt
 
-private val TopBarBlurRadius = 24.dp
+private val TopBarBlurRadius = 28.dp
 
 /** How much of the page colour the blurred bar keeps on top of the blur. */
-private const val TopBarTintAlpha = 0.74f
+private const val TopBarTintAlpha = 0.78f
 
 /**
  * Drop-in replacement for Material 3's [androidx.compose.material3.Scaffold]
@@ -166,18 +164,26 @@ private fun TopBarBackdrop(
     tint: Color,
     modifier: Modifier = Modifier
 ) {
+    val layer = rememberGraphicsLayer()
     Box(
-        modifier
-            .clipToBounds()
-            .graphicsLayer {
-                renderEffect = effect
-                clip = true
-            }
-            .drawBehind {
-                if (source.size.width > 0 && source.size.height > 0) {
-                    drawLayer(source)
+        modifier.drawWithContent {
+            val width = size.width.roundToInt()
+            val height = size.height.roundToInt()
+            if (width > 0 && height > 0) {
+                // Record the page slice under the bar into a fresh layer, put the
+                // RenderEffect on that layer, then draw it — the backdrop blur
+                // pattern Miuix uses (record + layer.renderEffect + drawLayer).
+                layer.record(this, layoutDirection, IntSize(width, height)) {
+                    clipRect(0f, 0f, width.toFloat(), height.toFloat()) {
+                        drawLayer(source)
+                    }
                 }
+                layer.clip = true
+                layer.renderEffect = effect
+                layer.topLeft = IntOffset.Zero
+                drawLayer(layer)
                 drawRect(tint)
             }
+        }
     )
 }
