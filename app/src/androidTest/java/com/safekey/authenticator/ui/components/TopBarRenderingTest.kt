@@ -2,16 +2,24 @@ package com.safekey.authenticator.ui.components
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -21,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
@@ -30,10 +39,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.safekey.authenticator.data.AppSettings
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
+import com.safekey.authenticator.ui.theme.LocalTopBarBlurRadiusDp
+import com.safekey.authenticator.ui.theme.SafeKeyTheme
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +60,7 @@ class TopBarRenderingTest {
     @Test
     fun scrollingRendersASoftEdgeOnlyWhenBlurIsEnabled() {
         val toggle = mutableStateOf<Boolean?>(null)
+        val radiusOverride = mutableStateOf<Int?>(null)
         val target = mutableIntStateOf(0)
         var density = 1f
         compose.setContent {
@@ -54,7 +68,11 @@ class TopBarRenderingTest {
             MaterialTheme(colorScheme = lightColorScheme(background = Color.White)) {
                 // Null exercises the default rather than forcing the effect on.
                 val enabled = toggle.value ?: LocalTopBarBlur.current
-                CompositionLocalProvider(LocalTopBarBlur provides enabled) {
+                val radius = radiusOverride.value ?: LocalTopBarBlurRadiusDp.current
+                CompositionLocalProvider(
+                    LocalTopBarBlur provides enabled,
+                    LocalTopBarBlurRadiusDp provides radius
+                ) {
                     val scroll = rememberScrollState()
                     LaunchedEffect(target.intValue) { scroll.scrollTo(target.intValue) }
                     Scaffold(topBar = {
@@ -89,6 +107,114 @@ class TopBarRenderingTest {
         assertSoftEdge(scrolled)
         assertSoftEdge(reversed.asReversed())
         assertSoftEdge(reEnabled.asReversed())
+
+        compose.runOnIdle { radiusOverride.value = AppSettings.TOP_BAR_BLUR_RADIUS_MIN_DP }
+        val narrow = capture("06-radius-8dp", density)
+        compose.runOnIdle { radiusOverride.value = AppSettings.TOP_BAR_BLUR_RADIUS_MAX_DP }
+        val wide = capture("07-radius-48dp", density)
+        val narrowEdge = abs(narrow[1] - narrow[4])
+        val wideEdge = abs(wide[1] - wide[4])
+        assertTrue("A wider radius must soften the same edge: 8dp=$narrow 48dp=$wide", narrowEdge > wideEdge + 14)
+    }
+
+    @Test
+    fun fixedPaletteMatchesReferenceAndWallpaperColorsStillUseAndroid() {
+        val dark = mutableStateOf(false)
+        val dynamic = mutableStateOf(false)
+        lateinit var actual: ColorScheme
+        lateinit var wallpaper: ColorScheme
+        compose.setContent {
+            val context = LocalContext.current
+            val wallpaperScheme = if (dark.value) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            SafeKeyTheme(
+                themeMode = if (dark.value) AppSettings.THEME_DARK else AppSettings.THEME_LIGHT,
+                dynamicColor = dynamic.value,
+                hapticEnabled = false
+            ) {
+                val colors = MaterialTheme.colorScheme
+                SideEffect {
+                    actual = colors
+                    wallpaper = wallpaperScheme
+                }
+                Column(Modifier.fillMaxWidth().background(colors.background).testTag("palette")) {
+                    Text("Appearance", Modifier.padding(16.dp), color = colors.primary)
+                    SettingRow(
+                        icon = AppIcons.BlurOn,
+                        title = "Gaussian blur",
+                        trailing = { Switch(checked = true, onCheckedChange = {}) }
+                    )
+                    SettingRow(
+                        icon = AppIcons.Visibility,
+                        title = "Inactive switch",
+                        trailing = { Switch(checked = false, onCheckedChange = {}) }
+                    )
+                }
+            }
+        }
+
+        compose.runOnIdle {
+            assertEquals(Color(0xFF0057C7), actual.primary)
+            assertEquals(Color(0xFFFDFBFE), actual.background)
+            assertEquals(Color(0xFFDFE2F3), actual.surfaceVariant)
+            assertEquals(Color(0xFFD9E2FF), actual.primaryContainer)
+        }
+        saveFrame("08-fixed-light", compose.onNodeWithTag("palette").captureToImage())
+        compose.runOnIdle { dark.value = true }
+        compose.runOnIdle {
+            assertEquals(Color(0xFFB0C6FF), actual.primary)
+            assertEquals(Color(0xFF002B6F), actual.onPrimary)
+            assertEquals(Color(0xFF10131C), actual.background)
+            assertEquals(Color(0xFF424554), actual.surfaceVariant)
+        }
+        saveFrame("09-fixed-dark", compose.onNodeWithTag("palette").captureToImage())
+        compose.runOnIdle { dynamic.value = true }
+        compose.runOnIdle {
+            assertEquals(wallpaper.primary, actual.primary)
+            assertEquals(wallpaper.surfaceVariant, actual.surfaceVariant)
+        }
+        compose.runOnIdle { dark.value = false }
+        compose.runOnIdle {
+            assertEquals(wallpaper.primary, actual.primary)
+            assertEquals(wallpaper.surfaceVariant, actual.surfaceVariant)
+        }
+    }
+
+    @Test
+    fun settingsPreviewUpdatesAsItsRadiusChanges() {
+        val radius = mutableIntStateOf(8)
+        val enabled = mutableStateOf(true)
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme(
+                primary = Color.Black,
+                primaryContainer = Color.White,
+                background = Color.White
+            )) {
+                TopBarBlurPreview(
+                    label = "Preview",
+                    enabled = enabled.value,
+                    radiusDp = radius.intValue,
+                    modifier = Modifier.fillMaxWidth().testTag("preview")
+                )
+            }
+        }
+
+        fun captureEdge(name: String): Int {
+            val image = compose.onNodeWithTag("preview").captureToImage()
+            saveFrame(name, image)
+            val pixels = image.toPixelMap()
+            val y = (pixels.height * 0.22f).roundToInt()
+            val a = (pixels.width * 0.61f).roundToInt()
+            val b = (pixels.width * 0.67f).roundToInt()
+            return (abs(pixels[a, y].red - pixels[b, y].red) * 255f).roundToInt()
+        }
+
+        val narrow = captureEdge("10-preview-8dp")
+        compose.runOnIdle { radius.intValue = 48 }
+        val wide = captureEdge("11-preview-48dp")
+        assertTrue("Preview must respond to radius changes: 8dp=$narrow 48dp=$wide", narrow > wide + 12)
+        compose.runOnIdle { enabled.value = false }
+        val off = captureEdge("12-preview-off")
+        assertTrue("Preview bar should hide the sample when disabled: $off", off <= 2)
     }
 
     private fun capture(name: String, density: Float): List<Int> {

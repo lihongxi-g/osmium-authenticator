@@ -127,6 +127,7 @@ import com.safekey.authenticator.ui.screens.ScanScreen
 import com.safekey.authenticator.ui.screens.LanguageSettingsScreen
 import com.safekey.authenticator.ui.screens.SettingsScreen
 import com.safekey.authenticator.ui.screens.ThemeSettingsScreen
+import com.safekey.authenticator.ui.screens.TopBarBlurSettingsScreen
 import com.safekey.authenticator.ui.screens.UpdateSettingsScreen
 import com.safekey.authenticator.ui.screens.TagSettingsScreen
 import com.safekey.authenticator.ui.screens.ThirdPartyImportScreen
@@ -324,7 +325,8 @@ class MainActivity : FragmentActivity() {
                 fontWeightBody = settings.fontWeightBody,
                 hapticEnabled = settings.hapticEnabled,
                 hapticIntensityPercent = settings.hapticIntensityPercent,
-                topBarBlur = settings.topBarBlur
+                topBarBlur = settings.topBarBlur,
+                topBarBlurRadiusDp = settings.topBarBlurRadiusDp
             ) {
                 // Screenshot policy follows the user setting (default: blocked).
                 LaunchedEffect(settings.allowScreenshots) {
@@ -1633,6 +1635,11 @@ private fun IntegrityNoticeDialog(
             is Screen.ThemeSettings -> ThemeSettingsScreen(
                 vm = vm,
                 hiddenFeatures = vm.settings.value.devHiddenFeatures,
+                onBack = { vm.nav.pop() }
+            )
+
+            is Screen.TopBarBlurSettings -> TopBarBlurSettingsScreen(
+                vm = vm,
                 onBack = { vm.nav.pop() }
             )
 

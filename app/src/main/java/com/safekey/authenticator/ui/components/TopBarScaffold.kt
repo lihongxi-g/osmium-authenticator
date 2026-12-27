@@ -1,19 +1,26 @@
 package com.safekey.authenticator.ui.components
 
 import android.os.Build
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
@@ -30,14 +37,21 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
+import com.safekey.authenticator.ui.theme.LocalTopBarBlurRadiusDp
 import kotlin.math.ceil
 
-private val TopBarBlurRadius = 28.dp
 private val TopBarFadeHeight = 14.dp
 private const val TopBarSampleScale = 0.5f
+
+internal fun supportsTopBarBlur(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+@Composable
+private fun rememberTopBarBackdropSource(enabled: Boolean): GraphicsLayer? =
+    if (enabled && supportsTopBarBlur()) rememberGraphicsLayer() else null
 
 /**
  * Drop-in replacement for Material 3's [androidx.compose.material3.Scaffold]
@@ -62,11 +76,8 @@ fun Scaffold(
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    val sourceLayer = if (LocalTopBarBlur.current && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        rememberGraphicsLayer()
-    } else {
-        null
-    }
+    val sourceLayer = rememberTopBarBackdropSource(LocalTopBarBlur.current)
+    val radiusDp = LocalTopBarBlurRadiusDp.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val systemBars = WindowInsets.systemBars
@@ -87,6 +98,7 @@ fun Scaffold(
                     TopBarBackdrop(
                         source = sourceLayer,
                         background = background,
+                        radiusDp = radiusDp,
                         modifier = Modifier.matchParentSize()
                     )
                 } else {
@@ -139,6 +151,42 @@ fun Scaffold(
     }
 }
 
+/** A synthetic sample rendered by the same backdrop code as real top bars. */
+@Composable
+internal fun TopBarBlurPreview(
+    label: String,
+    enabled: Boolean,
+    radiusDp: Int,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    val source = rememberTopBarBackdropSource(enabled)
+    Box(modifier.height(104.dp).clipToBounds().background(scheme.background)) {
+        val sample = Modifier.matchParentSize()
+        Canvas(if (source != null) sample.topBarBackdropSource(source, scheme.background) else sample) {
+            val splitY = size.height * 0.30f
+            val splitX = size.width * 0.64f
+            drawRect(scheme.primaryContainer, Offset(0f, splitY), Size(size.width, size.height - splitY))
+            drawRect(scheme.primary, Offset(splitX, 0f), Size(size.width - splitX, size.height))
+        }
+        Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
+            if (source != null) {
+                TopBarBackdrop(source, scheme.background, radiusDp, Modifier.matchParentSize())
+            } else {
+                Box(Modifier.matchParentSize().background(scheme.background))
+            }
+            Text(
+                text = label,
+                modifier = Modifier.fillMaxWidth(0.64f).padding(horizontal = 12.dp),
+                color = scheme.onBackground,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 /**
  * Records the composable's content into [layer] and draws it normally. The
  * recording is what the top bar replays, blurred and clipped to its own bounds.
@@ -163,6 +211,7 @@ private fun Modifier.topBarBackdropSource(layer: GraphicsLayer, background: Colo
 private fun TopBarBackdrop(
     source: GraphicsLayer,
     background: Color,
+    radiusDp: Int,
     modifier: Modifier = Modifier
 ) {
     val sample = rememberGraphicsLayer()
@@ -172,7 +221,7 @@ private fun TopBarBackdrop(
             // drawn by the next sibling, outside this layer.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
-                val radius = TopBarBlurRadius.toPx()
+                val radius = radiusDp.dp.toPx()
                 val sampleRadius = radius * TopBarSampleScale
                 val tint = background.copy(alpha = if (background.luminance() < 0.5f) 0.66f else 0.54f)
                 // Give the Gaussian kernel real page pixels below the band. The

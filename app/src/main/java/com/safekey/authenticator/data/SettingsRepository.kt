@@ -21,6 +21,7 @@ data class AppSettings(
     val dynamicColor: Boolean = true,
     /** Gaussian blur backdrop behind every screen's top bar. */
     val topBarBlur: Boolean = true,
+    val topBarBlurRadiusDp: Int = TOP_BAR_BLUR_RADIUS_DEFAULT_DP,
     /** Text scale in percent, 80-200; applied on top of the system font scale. */
     val fontScalePercent: Int = FONT_SCALE_PERCENT_DEFAULT,
     /** Master switch: off means Osmium's own default size, slider locked. */
@@ -180,6 +181,15 @@ data class AppSettings(
         const val SORT_COPIES = "copies"
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
+
+        // Keep the original 28dp backdrop on upgrade unless a radius is saved.
+        const val TOP_BAR_BLUR_RADIUS_MIN_DP = 8
+        const val TOP_BAR_BLUR_RADIUS_MAX_DP = 48
+        const val TOP_BAR_BLUR_RADIUS_DEFAULT_DP = 28
+
+        fun clampTopBarBlurRadiusDp(radiusDp: Int?): Int =
+            (radiusDp ?: TOP_BAR_BLUR_RADIUS_DEFAULT_DP)
+                .coerceIn(TOP_BAR_BLUR_RADIUS_MIN_DP, TOP_BAR_BLUR_RADIUS_MAX_DP)
 
         // ---- text size ----
         const val FONT_SCALE_PERCENT_MIN = 80
@@ -379,6 +389,7 @@ class SettingsRepository(
         val PREDICTIVE_BACK = booleanPreferencesKey("predictive_back_animation")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val TOP_BAR_BLUR = booleanPreferencesKey("top_bar_blur")
+        val TOP_BAR_BLUR_RADIUS_DP = intPreferencesKey("top_bar_blur_radius_dp")
         val GATE_ON_OPEN = booleanPreferencesKey("gate_on_open")
         val ALLOW_SCREENSHOTS = booleanPreferencesKey("allow_screenshots")
         val HIDE_CODES = booleanPreferencesKey("hide_codes")
@@ -442,6 +453,7 @@ class SettingsRepository(
             themeMode = prefs[Keys.THEME_MODE] ?: AppSettings.THEME_SYSTEM,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
             topBarBlur = prefs[Keys.TOP_BAR_BLUR] ?: true,
+            topBarBlurRadiusDp = AppSettings.clampTopBarBlurRadiusDp(prefs[Keys.TOP_BAR_BLUR_RADIUS_DP]),
             fontScalePercent = prefs[Keys.FONT_SCALE_PERCENT]
                 ?: prefs[Keys.FONT_SIZE]?.let { AppSettings.fontScalePercentOfLegacyStep(it) }
                 ?: AppSettings.FONT_SCALE_PERCENT_DEFAULT,
@@ -521,6 +533,10 @@ class SettingsRepository(
 
     suspend fun setTopBarBlur(enabled: Boolean) {
         context.dataStore.edit { it[Keys.TOP_BAR_BLUR] = enabled }
+    }
+
+    suspend fun setTopBarBlurRadiusDp(radiusDp: Int) {
+        context.dataStore.edit { it[Keys.TOP_BAR_BLUR_RADIUS_DP] = AppSettings.clampTopBarBlurRadiusDp(radiusDp) }
     }
 
     /** Absolute body weight (400-900); clamped, ignored by the platform font. */

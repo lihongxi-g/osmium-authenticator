@@ -36,32 +36,80 @@ private val AppShapes = Shapes(
     extraLarge = RoundedCornerShape(12.dp)
 )
 
-// Fallback palette (no Dynamic Color support, i.e. Android < 12):
-// Osmium blue-grey primary family on standard white / near-black backgrounds.
+// Fixed palette for Dynamic Color off or unavailable. Match the reference
+// screens' accent, card, page, switch and FAB colors as separate M3 roles.
 private val FallbackLight = lightColorScheme(
-    primary = Color(0xFF4E6075),
+    primary = Color(0xFF0057C7),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD3E1F0),
-    onPrimaryContainer = Color(0xFF0C1F32)
+    primaryContainer = Color(0xFFD9E2FF),
+    onPrimaryContainer = Color(0xFF051A40),
+    secondary = Color(0xFF555F79),
+    onSecondary = Color(0xFFFFFFFF),
+    secondaryContainer = Color(0xFFDBE3FF),
+    onSecondaryContainer = Color(0xFF141B2E),
+    tertiary = Color(0xFF386577),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFBEEBFF),
+    onTertiaryContainer = Color(0xFF001F2B),
+    background = Color(0xFFFDFBFE),
+    onBackground = Color(0xFF1A1B24),
+    surface = Color(0xFFFDFBFE),
+    onSurface = Color(0xFF1A1B24),
+    surfaceVariant = Color(0xFFDFE2F3),
+    onSurfaceVariant = Color(0xFF424556),
+    surfaceTint = Color(0xFF0057C7),
+    inverseSurface = Color(0xFF2F303A),
+    inverseOnSurface = Color(0xFFF0F0FA),
+    inversePrimary = Color(0xFFB0C6FF),
+    outline = Color(0xFF737787),
+    outlineVariant = Color(0xFFC3C6D7),
+    surfaceBright = Color(0xFFFDFBFE),
+    surfaceDim = Color(0xFFDADAE5),
+    surfaceContainerLowest = Color(0xFFFFFFFF),
+    surfaceContainerLow = Color(0xFFF6F5FC),
+    surfaceContainer = Color(0xFFF0EFF7),
+    surfaceContainerHigh = Color(0xFFEAEAF2),
+    surfaceContainerHighest = Color(0xFFE4E4EF)
 )
 private val FallbackDark = darkColorScheme(
-    primary = Color(0xFFB2C7DB),
-    onPrimary = Color(0xFF1A2E42),
-    primaryContainer = Color(0xFF34495E),
-    onPrimaryContainer = Color(0xFFD3E1F0)
+    primary = Color(0xFFB0C6FF),
+    onPrimary = Color(0xFF002B6F),
+    primaryContainer = Color(0xFF00429B),
+    onPrimaryContainer = Color(0xFFD9E2FF),
+    secondary = Color(0xFFBCC7E4),
+    onSecondary = Color(0xFF273047),
+    secondaryContainer = Color(0xFF3D475E),
+    onSecondaryContainer = Color(0xFFDBE3FF),
+    tertiary = Color(0xFFA3CDE1),
+    onTertiary = Color(0xFF003544),
+    tertiaryContainer = Color(0xFF204D5E),
+    onTertiaryContainer = Color(0xFFBEEBFF),
+    background = Color(0xFF10131C),
+    onBackground = Color(0xFFE1E3F2),
+    surface = Color(0xFF10131C),
+    onSurface = Color(0xFFE1E3F2),
+    surfaceVariant = Color(0xFF424554),
+    onSurfaceVariant = Color(0xFFC3C6D7),
+    surfaceTint = Color(0xFFB0C6FF),
+    inverseSurface = Color(0xFFE1E3F2),
+    inverseOnSurface = Color(0xFF2F303A),
+    inversePrimary = Color(0xFF0057C7),
+    outline = Color(0xFF8D909F),
+    outlineVariant = Color(0xFF424554),
+    surfaceBright = Color(0xFF373945),
+    surfaceDim = Color(0xFF10131C),
+    surfaceContainerLowest = Color(0xFF0C0E16),
+    surfaceContainerLow = Color(0xFF181A24),
+    surfaceContainer = Color(0xFF1C1E28),
+    surfaceContainerHigh = Color(0xFF272935),
+    surfaceContainerHighest = Color(0xFF31333F)
 )
 
-/**
- * Whether every screen's top bar draws the blurred page backdrop behind it.
- * Defaults to on; the Appearance page owns the switch.
- */
+/** Whether top bars draw a blurred page backdrop. Enabled by default. */
 val LocalTopBarBlur = staticCompositionLocalOf { true }
+val LocalTopBarBlurRadiusDp = staticCompositionLocalOf { AppSettings.TOP_BAR_BLUR_RADIUS_DEFAULT_DP }
 
-/**
- * Theme strategy (user decision): Dynamic Color from the wallpaper when
- * available (Android 12+); otherwise the blue-grey Osmium scheme.
- * No custom background colors.
- */
+/** Use wallpaper colors when selected and supported, or Osmium's fixed blue palette. */
 @Composable
 fun SafeKeyTheme(
     themeMode: String,
@@ -73,6 +121,7 @@ fun SafeKeyTheme(
     hapticEnabled: Boolean = true,
     hapticIntensityPercent: Int = AppSettings.HAPTIC_INTENSITY_DEFAULT,
     topBarBlur: Boolean = true,
+    topBarBlurRadiusDp: Int = AppSettings.TOP_BAR_BLUR_RADIUS_DEFAULT_DP,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -111,7 +160,8 @@ fun SafeKeyTheme(
 
     CompositionLocalProvider(
         LocalFontScale provides fontScale,
-        LocalTopBarBlur provides topBarBlur
+        LocalTopBarBlur provides topBarBlur,
+        LocalTopBarBlurRadiusDp provides topBarBlurRadiusDp
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

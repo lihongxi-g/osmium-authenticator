@@ -26,6 +26,8 @@ sealed class Screen {
     data class IconCrop(val accountId: String, val uri: String) : Screen()
     /** Third-level settings page: theme (design system) options. */
     object ThemeSettings : Screen()
+    /** Top bar options under Appearance. */
+    object TopBarBlurSettings : Screen()
     /** Third-level settings page: interface typeface (system / Lora). */
     object FontFamilySettings : Screen()
     /** Fourth-level page: licence and script coverage of the bundled fonts. */

@@ -46,6 +46,7 @@ import com.safekey.authenticator.ui.components.AppIcons
 import com.safekey.authenticator.ui.components.SettingRow
 import com.safekey.authenticator.ui.components.SimpleTopBar
 import com.safekey.authenticator.ui.components.scrollBelowTopBar
+import com.safekey.authenticator.ui.components.supportsTopBarBlur
 import com.safekey.authenticator.ui.navigation.Screen
 import com.safekey.authenticator.ui.theme.AppTypography
 import com.safekey.authenticator.ui.theme.LocalFontScale
@@ -181,11 +182,17 @@ fun AppearanceSettingsScreen(
                 title = stringResource(R.string.top_bar_blur_title),
                 description = stringResource(R.string.top_bar_blur_desc),
                 trailing = {
-                    Switch(
-                        checked = settings.topBarBlur,
-                        onCheckedChange = { vm.setTopBarBlur(it) }
+                    Text(
+                        text = if (settings.topBarBlur && supportsTopBarBlur()) {
+                            stringResource(R.string.top_bar_blur_radius_value, settings.topBarBlurRadiusDp)
+                        } else {
+                            stringResource(R.string.top_bar_blur_off)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                }
+                },
+                onClick = { vm.nav.push(Screen.TopBarBlurSettings) }
             )
 
             if ("predictiveBack" !in hiddenFeatures) SettingRow(
