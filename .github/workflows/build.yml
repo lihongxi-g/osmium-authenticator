@@ -117,23 +117,28 @@ jobs:
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
           sudo chmod a+rw /dev/kvm
+      - name: Build debug and instrumented test APKs
+        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
       - name: Exercise the actual Compose top bar on Android 15
-        uses: ReactiveCircus/android-emulator-runner@9125fe764b516df676e33c5e6df011c6f375ef88 # v2.36.0
+        uses: ReactiveCircus/android-emulator-runner@5d6e86df22ab11632167a1a6b0c9ab0dc3469586 # v2.36.0
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # Leave the isolated debug app installed until its synthetic frames are pulled.
           script: >-
-            bash -c './gradlew :app:connectedDebugAndroidTest
-            -Pandroid.testInstrumentationRunnerArguments.class=com.safekey.authenticator.ui.components.TopBarRenderingTest;
-            result=$?; adb pull /sdcard/Android/data/com.safekey.authenticator/files/top-bar render-frames || true;
-            exit "$result"'
+            bash -euo pipefail -c '
+            mkdir -p render-frames;
+            adb install -t app/build/outputs/apk/debug/app-debug.apk;
+            adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk;
+            adb shell am instrument -w -r -e class com.safekey.authenticator.ui.components.TopBarRenderingTest
+            com.safekey.authenticator.test/androidx.test.runner.AndroidJUnitRunner | tee render-frames/instrumentation.txt;
+            adb pull /sdcard/Android/data/com.safekey.authenticator/files/top-bar/. render-frames;
+            grep -Eq "^OK \([1-9][0-9]* tests?\)[[:space:]]*$" render-frames/instrumentation.txt'
       - name: Keep captured frames and test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: Osmium-top-bar-frames
-          path: |
-            render-frames/
-            app/build/outputs/androidTest-results/connected/
+          path: render-frames/

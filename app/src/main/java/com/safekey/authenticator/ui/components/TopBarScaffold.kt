@@ -10,30 +10,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RenderEffect
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
-import kotlin.math.roundToInt
+import kotlin.math.ceil
 
 private val TopBarBlurRadius = 28.dp
-
-/** How much of the page colour the blurred bar keeps on top of the blur. */
-private const val TopBarTintAlpha = 0.78f
+private val TopBarFadeHeight = 14.dp
+private const val TopBarSampleScale = 0.5f
 
 /**
  * Drop-in replacement for Material 3's [androidx.compose.material3.Scaffold]
@@ -58,18 +62,15 @@ fun Scaffold(
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    val blur = LocalTopBarBlur.current && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    val sourceLayer = rememberGraphicsLayer()
+    val sourceLayer = if (LocalTopBarBlur.current && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        rememberGraphicsLayer()
+    } else {
+        null
+    }
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val systemBars = WindowInsets.systemBars
     val background = MaterialTheme.colorScheme.background
-    val blurEffect: RenderEffect? = if (blur) {
-        val radiusPx = with(density) { TopBarBlurRadius.toPx() }
-        remember(radiusPx) { BlurEffect(radiusPx, radiusPx, TileMode.Clamp) }
-    } else {
-        null
-    }
 
     SubcomposeLayout(
         modifier
@@ -82,11 +83,10 @@ fun Scaffold(
 
         val topBarPlaceables = subcompose("topBar") {
             Box(Modifier.fillMaxWidth()) {
-                if (blurEffect != null) {
+                if (sourceLayer != null) {
                     TopBarBackdrop(
                         source = sourceLayer,
-                        effect = blurEffect,
-                        tint = background.copy(alpha = TopBarTintAlpha),
+                        background = background,
                         modifier = Modifier.matchParentSize()
                     )
                 } else {
@@ -111,8 +111,8 @@ fun Scaffold(
 
         val bodyPlaceables = subcompose("body") {
             Box(
-                modifier = if (blurEffect != null) {
-                    Modifier.fillMaxSize().topBarBackdropSource(sourceLayer)
+                modifier = if (sourceLayer != null) {
+                    Modifier.fillMaxSize().topBarBackdropSource(sourceLayer, background)
                 } else {
                     Modifier.fillMaxSize()
                 }
@@ -143,48 +143,69 @@ fun Scaffold(
  * Records the composable's content into [layer] and draws it normally. The
  * recording is what the top bar replays, blurred and clipped to its own bounds.
  */
-private fun Modifier.topBarBackdropSource(layer: GraphicsLayer): Modifier = drawWithContent {
-    val content = this
-    val width = size.width.roundToInt()
-    val height = size.height.roundToInt()
-    if (width > 0 && height > 0) {
-        layer.record(this, layoutDirection, IntSize(width, height)) {
-            content.drawContent()
+private fun Modifier.topBarBackdropSource(layer: GraphicsLayer, background: Color): Modifier =
+    drawWithContent {
+        if (size.isEmpty() || !drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+            drawContent()
+            return@drawWithContent
+        }
+        // Use the DrawScope overload: it redirects this ContentDrawScope to the
+        // recording canvas. The GraphicsLayer member overload leaves drawContent()
+        // on the window canvas, so the backdrop would only sample an empty layer.
+        layer.record {
+            drawRect(background)
+            this@drawWithContent.drawContent()
         }
         drawLayer(layer)
-    } else {
-        drawContent()
     }
-}
 
-/** Blurred copy of the page content under the bar, tinted like the page surface. */
 @Composable
 private fun TopBarBackdrop(
     source: GraphicsLayer,
-    effect: RenderEffect,
-    tint: Color,
+    background: Color,
     modifier: Modifier = Modifier
 ) {
-    val layer = rememberGraphicsLayer()
+    val sample = rememberGraphicsLayer()
     Box(
-        modifier.drawWithContent {
-            val width = size.width.roundToInt()
-            val height = size.height.roundToInt()
-            if (width > 0 && height > 0) {
-                // Record the page slice under the bar into a fresh layer, put the
-                // RenderEffect on that layer, then draw it — the backdrop blur
-                // pattern Miuix uses (record + layer.renderEffect + drawLayer).
-                layer.record(this, layoutDirection, IntSize(width, height)) {
-                    clipRect(0f, 0f, width.toFloat(), height.toFloat()) {
-                        drawLayer(source)
+        modifier
+            // Confine DstIn to the backdrop. The bar's labels and buttons are
+            // drawn by the next sibling, outside this layer.
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithCache {
+                val radius = TopBarBlurRadius.toPx()
+                val sampleRadius = radius * TopBarSampleScale
+                val tint = background.copy(alpha = if (background.luminance() < 0.5f) 0.66f else 0.54f)
+                // Give the Gaussian kernel real page pixels below the band. The
+                // final composite still clips to the bar, not the larger sample.
+                val sampleSize = IntSize(
+                    ceil(size.width * TopBarSampleScale).toInt(),
+                    ceil((size.height + 2f * radius) * TopBarSampleScale).toInt()
+                )
+                sample.clip = true
+                sample.renderEffect = BlurEffect(sampleRadius, sampleRadius, TileMode.Clamp)
+                val fade = Brush.verticalGradient(
+                    colors = listOf(Color.Black, Color.Transparent),
+                    startY = (size.height - TopBarFadeHeight.toPx()).coerceAtLeast(0f),
+                    endY = size.height
+                )
+                onDrawBehind {
+                    if (size.isEmpty()) return@onDrawBehind
+                    if (source.size.width == 0 || !drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
+                        drawRect(background)
+                        return@onDrawBehind
                     }
+                    sample.record(this, layoutDirection, sampleSize) {
+                        drawRect(background)
+                        scale(TopBarSampleScale, TopBarSampleScale, pivot = Offset.Zero) {
+                            drawLayer(source)
+                        }
+                        drawRect(tint)
+                    }
+                    scale(1f / TopBarSampleScale, 1f / TopBarSampleScale, pivot = Offset.Zero) {
+                        drawLayer(sample)
+                    }
+                    drawRect(brush = fade, blendMode = BlendMode.DstIn)
                 }
-                layer.clip = true
-                layer.renderEffect = effect
-                layer.topLeft = IntOffset.Zero
-                drawLayer(layer)
-                drawRect(tint)
             }
-        }
     )
 }
