@@ -1,6 +1,7 @@
 package com.safekey.authenticator.data
 
 import android.content.Context
+import android.content.res.Resources
 import java.util.Locale
 
 /**
@@ -27,9 +28,19 @@ object LanguagePrefs {
         return Locale.forLanguageTag(lang)
     }
 
+    /**
+     * The device's own locale, independent of any in-app language choice.
+     *
+     * Not Locale.getDefault(): the app calls Locale.setDefault() for its
+     * chosen language, and that value is process-wide — after "follow system"
+     * is picked again it would still be the last explicit choice.
+     */
+    fun systemLocale(): Locale =
+        Resources.getSystem().configuration.locales[0]
+
     /** The tag actually in effect — the stored choice, or the system language. */
     fun effectiveTag(context: Context): String =
-        get(context) ?: Locale.getDefault().language
+        get(context) ?: systemLocale().language
 
     /**
      * True when the interface is Chinese. "Follow system" counts only when the
@@ -40,5 +51,5 @@ object LanguagePrefs {
 
     /** The tag a language choice would result in ([tag] null = follow system). */
     fun resolvesToChinese(context: Context, tag: String?): Boolean =
-        (tag ?: Locale.getDefault().language).lowercase().startsWith("zh")
+        (tag ?: systemLocale().language).lowercase().startsWith("zh")
 }

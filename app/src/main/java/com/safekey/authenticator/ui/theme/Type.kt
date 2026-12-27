@@ -24,6 +24,12 @@ val monospaceFamily = FontFamily.Monospace
  * slider did nothing. Fixed files remove the question entirely: Compose picks a
  * file by weight and cannot fall back to ignoring an axis.
  *
+ * These faces use Compose's default FontLoadingStrategy.Blocking, so the first
+ * frame that needs a weight parses its TTF on the main thread. That is why
+ * [LiterataFonts.preload] warms every weight off the main thread before the
+ * interface can draw with them — do not switch them to Async instead: an async
+ * face renders in the fallback font first and reflows when it arrives.
+ *
  * The slider therefore moves the *type tokens* (see [withWeightDelta]), and the
  * stored value is an absolute body weight that matches one of these files.
  */
@@ -47,6 +53,9 @@ fun interfaceFontFamily(key: String): FontFamily = when (key) {
     AppSettings.FONT_FAMILY_LORA, AppSettings.FONT_FAMILY_LITERATA -> LiterataFamily
     else -> FontFamily.Default
 }
+
+/** True when [interfaceFontFamily] resolves [key] to the bundled Literata faces. */
+fun usesLiterata(key: String): Boolean = interfaceFontFamily(key) == LiterataFamily
 
 val AppTypography = Typography(
     headlineSmall = TextStyle(

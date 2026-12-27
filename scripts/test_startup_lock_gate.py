@@ -37,9 +37,10 @@ class StartupLockGateTest(unittest.TestCase):
         )
 
     def test_notification_and_overlays_wait_for_unlocked_content(self):
-        self.assertIn(
-            "val canShowMain = settings.loaded && gate.isOpen && !destroyed && !tamperBlocked",
+        self.assertRegex(
             ACTIVITY,
+            r"val canShowMain = settings\.loaded && gate\.isOpen && !destroyed &&\s+"
+            r"!tamperBlocked && !literataPending",
         )
         self.assertIn("notificationEntry, canShowMain,", ACTIVITY)
         self.assertIn("if (!notificationEntry || !canShowMain) return@LaunchedEffect", ACTIVITY)
@@ -52,6 +53,17 @@ class StartupLockGateTest(unittest.TestCase):
         ):
             with self.subTest(guard=guard):
                 self.assertIn(guard, ACTIVITY)
+
+    def test_literata_faces_are_preloaded_before_any_text_can_resolve_them(self):
+        # The bundled faces use FontLoadingStrategy.Blocking; the UI must wait
+        # for the background preload and draw nothing until it is done.
+        self.assertIn("if (!LanguagePrefs.isChinese(this)) LiterataFonts.preload(this)", ACTIVITY)
+        self.assertIn("val literataReady by LiterataFonts.ready.collectAsState()", ACTIVITY)
+        self.assertIn(
+            "val literataPending = usesLiterata(effectiveFontFamily) && !literataReady",
+            ACTIVITY,
+        )
+        self.assertIn("literataPending -> Unit", ACTIVITY)
 
     def test_known_integrity_restriction_is_applied_before_loaded_settings_are_published(self):
         effective_settings = MODEL.split("val settings: StateFlow<AppSettings> =", 1)[1].split(

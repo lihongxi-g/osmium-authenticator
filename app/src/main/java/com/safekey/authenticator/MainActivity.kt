@@ -138,7 +138,9 @@ import com.safekey.authenticator.ui.screens.ManualScreen
 import com.safekey.authenticator.ui.screens.WebDavPasswordScreen
 import com.safekey.authenticator.ui.screens.WebDavScreen
 import com.safekey.authenticator.ui.screens.VerifySettingsScreen
+import com.safekey.authenticator.ui.theme.LiterataFonts
 import com.safekey.authenticator.ui.theme.SafeKeyTheme
+import com.safekey.authenticator.ui.theme.usesLiterata
 import com.safekey.authenticator.update.UpdateChecker
 import com.safekey.authenticator.update.UpdateInfo
 import com.safekey.authenticator.update.UpdateResult
@@ -183,12 +185,19 @@ class MainActivity : FragmentActivity() {
             config.setLocales(android.os.LocaleList(locale))
             super.attachBaseContext(newBase.createConfigurationContext(config))
         } else {
+            // Locale.setDefault is process-wide and outlives this Activity: after
+            // an explicit choice it must be put back when "follow system" is
+            // selected, or isChinese() would keep reading the old language.
+            Locale.setDefault(LanguagePrefs.systemLocale())
             super.attachBaseContext(newBase)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Warm the bundled Literata faces off the main thread before any frame
+        // can need them (see LiterataFonts). Chinese UI never applies them.
+        if (!LanguagePrefs.isChinese(this)) LiterataFonts.preload(this)
         // Anti-repackaging: flag a re-signed APK. The notice blocks the UI
         // until the user acknowledges it — never a silent continue.
         tampered = IntegrityCheck.isTampered(this)
@@ -228,9 +237,23 @@ class MainActivity : FragmentActivity() {
             }
             val gate by vm.appGate.collectAsState()
             val destroyed by vm.destroyed.collectAsState()
+            val context = LocalContext.current
+            // None of the bundled faces has Chinese glyphs, so a Chinese UI
+            // always renders with the system font — even if a third-party face
+            // was chosen while the app was in another language.
+            val chineseUi = LanguagePrefs.isChinese(context)
+            val effectiveFontFamily =
+                if (chineseUi) AppSettings.FONT_FAMILY_SYSTEM else settings.fontFamily
+            // The bundled Literata faces are resolved on a background thread
+            // (see LiterataFonts). Until that finishes, render nothing rather
+            // than let a Text parse a 0.5-0.95 MB TTF on the main thread in the
+            // middle of a frame (the first frame of a page transition).
+            val literataReady by LiterataFonts.ready.collectAsState()
+            val literataPending = usesLiterata(effectiveFontFamily) && !literataReady
             // Signature mismatch keeps the UI closed until acknowledged.
             val tamperBlocked = tampered && !tamperAcknowledged
-            val canShowMain = settings.loaded && gate.isOpen && !destroyed && !tamperBlocked
+            val canShowMain = settings.loaded && gate.isOpen && !destroyed &&
+                !tamperBlocked && !literataPending
             val toast by vm.toast.collectAsState()
             val integrityNotice by vm.integrityNotice.collectAsState()
             val biometric by vm.biometricState.collectAsState()
@@ -272,7 +295,6 @@ class MainActivity : FragmentActivity() {
                     vm.nav.push(Screen.AutoBackup)
                 }
             }
-            val context = LocalContext.current
             // Keep these UI holders above the lock gate and AnimatedContent.
             // Navigating to a child route, or briefly showing the lock screen,
             // must not reset the user's home/settings scroll positions.
@@ -283,13 +305,6 @@ class MainActivity : FragmentActivity() {
             // gate overlay: the lock gate replaces the whole nav host, which
             // used to wipe everything the user had typed.
             val screenStateHolder = rememberSaveableStateHolder()
-
-            // None of the bundled faces has Chinese glyphs, so a Chinese UI
-            // always renders with the system font — even if a third-party face
-            // was chosen while the app was in another language.
-            val chineseUi = LanguagePrefs.isChinese(context)
-            val effectiveFontFamily =
-                if (chineseUi) AppSettings.FONT_FAMILY_SYSTEM else settings.fontFamily
 
             // Make that decision stick: revert the stored choice once, so the
             // font comes back the way the user left it only after changing the
@@ -339,6 +354,10 @@ class MainActivity : FragmentActivity() {
                         .background(MaterialTheme.colorScheme.background)
                 ) {
                     when {
+                        // Nothing is drawn while the Literata faces are still
+                        // being resolved: any Text here would resolve them on
+                        // this (main) thread and stall the frame.
+                        literataPending -> Unit
                         tamperBlocked -> TamperedScreen(
                             onContinue = { tamperAcknowledged = true }
                         )
@@ -1637,10 +1656,15 @@ private fun IntegrityNoticeDialog(
                 onBack = { vm.nav.pop() },
                 onLanguageChanged = { lang ->
                     LanguagePrefs.set(this@MainActivity, lang)
-                    // None of the bundled fonts covers Chinese, so a
-                    // Chinese UI must not keep a third-party face.
-                    if (LanguagePrefs.resolvesToChinese(this@MainActivity, lang)) {
-                        vm.setFontFamily(AppSettings.FONT_FAMILY_SYSTEM)
+                    // None of the bundled fonts covers Chinese, so a Chinese UI
+                    // renders the system family; the effect above reverts the
+                    // stored choice after the recreation. Writing it here as
+                    // well would only make the old screen flip typeface once.
+                    if (!LanguagePrefs.resolvesToChinese(this@MainActivity, lang)) {
+                        // The recreated Activity can show the font page's
+                        // Literata previews soon; warm those faces off the main
+                        // thread while the recreation is under way.
+                        LiterataFonts.preload(this@MainActivity)
                     }
                     recreate()
                 }
