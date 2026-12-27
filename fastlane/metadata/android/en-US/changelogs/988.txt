@@ -1,0 +1,1 @@
+Reworked the built-in blue theme, added adjustable top bar blur, and improved settings translations.
