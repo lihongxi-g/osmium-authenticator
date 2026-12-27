@@ -735,6 +735,8 @@
     <string name="haptic_off">关闭</string>
     <string name="predictive_back_title">预测式返回动画</string>
     <string name="predictive_back_desc">从屏幕边缘滑动返回时，页面跟着手指移动</string>
+    <string name="top_bar_blur_title">顶部高斯模糊</string>
+    <string name="top_bar_blur_desc">顶部栏使用高斯模糊背景，滚动时内容从栏下方模糊透出</string>
     <string name="verify_settings_title">验证设置</string>
     <string name="verify_settings_desc">选择哪些功能在动手前先验证身份</string>
     <string name="verify_settings_note">进入本页始终需要先验证身份；检测到 root 时本页不可用。</string>

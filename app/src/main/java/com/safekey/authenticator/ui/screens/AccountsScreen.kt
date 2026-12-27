@@ -33,7 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.safekey.authenticator.ui.components.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -143,11 +143,13 @@ fun AccountsScreen(
     ) { padding ->
         val layoutDirection = LocalLayoutDirection.current
         val bottomInset = padding.calculateBottomPadding()
-        // The list draws to the window edge. Its tail scrolls above the FAB and
-        // navigation bar; the other states stay within the safe area as before.
+        val topInset = padding.calculateTopPadding()
+        // The list draws to the window edge and slides under the translucent top
+        // bar, so its top inset is carried as list content padding instead. The
+        // other states stay within the safe area as before.
         val bodyPadding = PaddingValues(
             start = padding.calculateStartPadding(layoutDirection),
-            top = padding.calculateTopPadding(),
+            top = if (showAccountList) 0.dp else topInset,
             end = padding.calculateEndPadding(layoutDirection),
             bottom = if (showAccountList) 0.dp else bottomInset
         )
@@ -188,7 +190,7 @@ fun AccountsScreen(
                         onOpen = onOpenDetail,
                         filterRow = filterRow,
                         contentPadding = PaddingValues(
-                            top = if (filterRow == null) 4.dp else 0.dp,
+                            top = topInset + if (filterRow == null) 4.dp else 0.dp,
                             bottom = bottomInset + AccountListFabClearance
                         ),
                         state = listState

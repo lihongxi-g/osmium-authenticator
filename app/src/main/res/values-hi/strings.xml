@@ -720,6 +720,8 @@
     <string name="haptic_off">बंद</string>
     <string name="predictive_back_title">प्रेडिक्टिव बैक एनिमेशन</string>
     <string name="predictive_back_desc">स्क्रीन किनारे से स्वाइप करके लौटते समय स्क्रीन उंगली के साथ चलती है</string>
+    <string name="top_bar_blur_title">ऊपरी बार पर गॉसियन ब्लर</string>
+    <string name="top_bar_blur_desc">ऊपरी बार अपने पीछे की सामग्री को धुंधला करता है; स्क्रॉल करने पर सामग्री धुंधली पृष्ठभूमि के नीचे से गुज़रती है</string>
     <string name="verify_settings_title">सत्यापन सेटिंग</string>
     <string name="verify_settings_desc">चुनें कि कौन-सी क्रियाएँ पहले पहचान सत्यापित करें</string>
     <string name="verify_settings_note">यह पेज हमेशा पहले सत्यापन मांगता है और रूट मिलने पर उपलब्ध नहीं होता।</string>

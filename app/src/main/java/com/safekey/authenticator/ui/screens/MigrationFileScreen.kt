@@ -26,7 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.safekey.authenticator.ui.components.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -177,11 +177,19 @@ internal fun MigrationFileScreen(vm: MainViewModel, onBack: () -> Unit) {
 
     val selectionCount = selected.count { it in visibleIds }
     Scaffold(topBar = { SimpleTopBar(stringResource(R.string.secure_migration_title), onBack = onBack) }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)) {
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        val topInset = padding.calculateTopPadding()
+        val bodyPadding = object : PaddingValues by padding {
+            override fun calculateTopPadding() = 0.dp
+        }
+        Column(Modifier.fillMaxSize().padding(bodyPadding).consumeWindowInsets(padding)) {
+            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = topInset))
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(
+                    horizontal = 16.dp,
+                    top = topInset + 8.dp,
+                    bottom = 8.dp
+                ),
             ) {
                 item(key = "heading") {
                     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

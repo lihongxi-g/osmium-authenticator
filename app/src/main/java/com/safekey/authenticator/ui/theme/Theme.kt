@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -36,23 +37,29 @@ private val AppShapes = Shapes(
 )
 
 // Fallback palette (no Dynamic Color support, i.e. Android < 12):
-// Material 3 blue primary family on standard white / near-black backgrounds.
+// Osmium blue-grey primary family on standard white / near-black backgrounds.
 private val FallbackLight = lightColorScheme(
-    primary = Color(0xFF005AC1),
+    primary = Color(0xFF4E6075),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFD7E3FF),
-    onPrimaryContainer = Color(0xFF001B3F)
+    primaryContainer = Color(0xFFD3E1F0),
+    onPrimaryContainer = Color(0xFF0C1F32)
 )
 private val FallbackDark = darkColorScheme(
-    primary = Color(0xFFADC6FF),
-    onPrimary = Color(0xFF002E69),
-    primaryContainer = Color(0xFF004494),
-    onPrimaryContainer = Color(0xFFD7E3FF)
+    primary = Color(0xFFB2C7DB),
+    onPrimary = Color(0xFF1A2E42),
+    primaryContainer = Color(0xFF34495E),
+    onPrimaryContainer = Color(0xFFD3E1F0)
 )
 
 /**
+ * Whether every screen's top bar draws the blurred page backdrop behind it.
+ * Defaults to on; the Appearance page owns the switch.
+ */
+val LocalTopBarBlur = staticCompositionLocalOf { true }
+
+/**
  * Theme strategy (user decision): Dynamic Color from the wallpaper when
- * available (Android 12+); otherwise a blue-on-white / blue-on-black scheme.
+ * available (Android 12+); otherwise the blue-grey Osmium scheme.
  * No custom background colors.
  */
 @Composable
@@ -65,6 +72,7 @@ fun SafeKeyTheme(
     fontWeightBody: Int = AppSettings.FONT_WEIGHT_BODY_DEFAULT,
     hapticEnabled: Boolean = true,
     hapticIntensityPercent: Int = AppSettings.HAPTIC_INTENSITY_DEFAULT,
+    topBarBlur: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -101,7 +109,10 @@ fun SafeKeyTheme(
     val hapticTick = rememberHapticTick(hapticEnabled, hapticIntensityPercent)
     val latestTick = rememberUpdatedState(hapticTick)
 
-    CompositionLocalProvider(LocalFontScale provides fontScale) {
+    CompositionLocalProvider(
+        LocalFontScale provides fontScale,
+        LocalTopBarBlur provides topBarBlur
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             shapes = AppShapes,

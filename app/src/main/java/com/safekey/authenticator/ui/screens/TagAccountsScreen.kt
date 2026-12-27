@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import com.safekey.authenticator.ui.components.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -98,26 +98,34 @@ fun TagAccountsScreen(vm: MainViewModel, tagId: String, onBack: () -> Unit) {
             )
         }
     ) { padding ->
+        val topInset = padding.calculateTopPadding()
         val bodyPadding = object : PaddingValues by padding {
+            override fun calculateTopPadding() = 0.dp
             override fun calculateBottomPadding() = 0.dp
         }
         Column(Modifier.fillMaxSize().padding(bodyPadding).consumeWindowInsets(bodyPadding)) {
-            Text(
-                text = stringResource(R.string.tag_accounts_hint, tag?.name.orEmpty()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)
-            )
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 if (accounts.isEmpty()) {
                     Text(
                         text = stringResource(R.string.empty_title),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(top = topInset)
                     )
                 } else {
-                    LazyColumn(contentPadding = PaddingValues(vertical = 4.dp)) {
+                    LazyColumn(
+                        contentPadding = PaddingValues(top = topInset + 4.dp, bottom = 4.dp)
+                    ) {
+                        item(key = "hint-row") {
+                            Text(
+                                text = stringResource(R.string.tag_accounts_hint, tag?.name.orEmpty()),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+                            )
+                        }
                         items(accounts, key = { it.id }) { account ->
                             AccountPickRow(
                                 account = account,

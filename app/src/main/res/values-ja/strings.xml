@@ -720,6 +720,8 @@
     <string name="haptic_off">オフ</string>
     <string name="predictive_back_title">予測型戻るアニメーション</string>
     <string name="predictive_back_desc">画面端からスワイプして戻るとき、画面が指に追従します</string>
+    <string name="top_bar_blur_title">トップバーのガウスぼかし</string>
+    <string name="top_bar_blur_desc">トップバーの背面の内容をぼかします。スクロール時に内容がすりガラス越しのように下を流れます</string>
     <string name="verify_settings_title">認証設定</string>
     <string name="verify_settings_desc">どの操作で先に本人確認を行うかを選びます</string>
     <string name="verify_settings_note">このページを開くには常に本人確認が必要です。root を検出した場合は使用できません。</string>

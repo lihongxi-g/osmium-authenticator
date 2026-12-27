@@ -19,6 +19,8 @@ private val Context.dataStore by preferencesDataStore(name = "safekey_settings")
 data class AppSettings(
     val themeMode: String = THEME_SYSTEM,
     val dynamicColor: Boolean = true,
+    /** Gaussian blur backdrop behind every screen's top bar. */
+    val topBarBlur: Boolean = true,
     /** Text scale in percent, 80-200; applied on top of the system font scale. */
     val fontScalePercent: Int = FONT_SCALE_PERCENT_DEFAULT,
     /** Master switch: off means Osmium's own default size, slider locked. */
@@ -376,6 +378,7 @@ class SettingsRepository(
         val HAPTIC_INTENSITY = intPreferencesKey("haptic_intensity_percent")
         val PREDICTIVE_BACK = booleanPreferencesKey("predictive_back_animation")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val TOP_BAR_BLUR = booleanPreferencesKey("top_bar_blur")
         val GATE_ON_OPEN = booleanPreferencesKey("gate_on_open")
         val ALLOW_SCREENSHOTS = booleanPreferencesKey("allow_screenshots")
         val HIDE_CODES = booleanPreferencesKey("hide_codes")
@@ -438,6 +441,7 @@ class SettingsRepository(
         AppSettings(
             themeMode = prefs[Keys.THEME_MODE] ?: AppSettings.THEME_SYSTEM,
             dynamicColor = prefs[Keys.DYNAMIC_COLOR] ?: true,
+            topBarBlur = prefs[Keys.TOP_BAR_BLUR] ?: true,
             fontScalePercent = prefs[Keys.FONT_SCALE_PERCENT]
                 ?: prefs[Keys.FONT_SIZE]?.let { AppSettings.fontScalePercentOfLegacyStep(it) }
                 ?: AppSettings.FONT_SCALE_PERCENT_DEFAULT,
@@ -513,6 +517,10 @@ class SettingsRepository(
 
     suspend fun setDynamicColor(enabled: Boolean) {
         context.dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
+    suspend fun setTopBarBlur(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.TOP_BAR_BLUR] = enabled }
     }
 
     /** Absolute body weight (400-900); clamped, ignored by the platform font. */

@@ -737,6 +737,8 @@
     <string name="haptic_off">Off</string>
     <string name="predictive_back_title">Predictive back animation</string>
     <string name="predictive_back_desc">Screens follow your finger while you swipe back from the screen edge</string>
+    <string name="top_bar_blur_title">Gaussian blur top bar</string>
+    <string name="top_bar_blur_desc">Blur the content behind the top bar; scrolling content passes beneath it with a frosted look</string>
     <string name="verify_settings_title">Verification settings</string>
     <string name="verify_settings_desc">Choose which actions ask for your identity first</string>
     <string name="verify_settings_note">This page always asks for verification first, and it is unavailable while the device looks rooted.</string>

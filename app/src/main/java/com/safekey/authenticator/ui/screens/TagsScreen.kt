@@ -30,7 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
+import com.safekey.authenticator.ui.components.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -69,48 +69,54 @@ fun TagsScreen(vm: MainViewModel, onBack: () -> Unit, onManageAccounts: (Tag) ->
     var deleting by remember { mutableStateOf<Tag?>(null) }
 
     Scaffold(topBar = { SimpleTopBar(stringResource(R.string.tags_title), onBack) }) { padding ->
-        val headerPadding = object : PaddingValues by padding {
-            override fun calculateBottomPadding() = 0.dp
-        }
-        Column(
-            Modifier.fillMaxSize().padding(headerPadding).padding(start = 16.dp, top = 8.dp, end = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        val topInset = padding.calculateTopPadding()
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                top = topInset + 8.dp,
+                end = 16.dp,
+                bottom = padding.calculateBottomPadding() + 16.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Button(onClick = { creating = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.tags_create))
+            item(key = "create") {
+                Button(
+                    onClick = { creating = true },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp)
+                ) {
+                    Text(stringResource(R.string.tags_create))
+                }
             }
             if (tags.isEmpty()) {
-                Text(stringResource(R.string.tags_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                item(key = "empty") {
+                    Text(stringResource(R.string.tags_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(tags, key = { it.id }) { tag ->
-                        val count = accounts.count { account -> account.tags.any { it.id == tag.id } }
-                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                            // Tapping the row (not the two icon buttons) opens the
-                            // account picker for this tag — that is where accounts
-                            // get classified, so it stays off the account list.
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { onManageAccounts(tag) }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                TagColorDot(tag.color, Modifier.size(12.dp))
-                                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                    Text(tag.name, style = MaterialTheme.typography.titleMedium)
-                                    Text(
-                                        stringResource(R.string.tag_account_count, count),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                IconButton(onClick = { editing = tag }) { Icon(AppIcons.Edit, stringResource(R.string.tags_edit)) }
-                                IconButton(onClick = { deleting = tag }) { Icon(AppIcons.Delete, stringResource(R.string.tags_delete)) }
+                items(tags, key = { it.id }) { tag ->
+                    val count = accounts.count { account -> account.tags.any { it.id == tag.id } }
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                        // Tapping the row (not the two icon buttons) opens the
+                        // account picker for this tag — that is where accounts
+                        // get classified, so it stays off the account list.
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onManageAccounts(tag) }
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TagColorDot(tag.color, Modifier.size(12.dp))
+                            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                Text(tag.name, style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(R.string.tag_account_count, count),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
+                            IconButton(onClick = { editing = tag }) { Icon(AppIcons.Edit, stringResource(R.string.tags_edit)) }
+                            IconButton(onClick = { deleting = tag }) { Icon(AppIcons.Delete, stringResource(R.string.tags_delete)) }
                         }
                     }
                 }

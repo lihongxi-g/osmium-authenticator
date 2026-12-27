@@ -1000,6 +1000,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setThemeMode(mode: String) = viewModelScope.launch { settingsRepo.setThemeMode(mode) }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { settingsRepo.setDynamicColor(enabled) }
+    fun setTopBarBlur(enabled: Boolean) = viewModelScope.launch { settingsRepo.setTopBarBlur(enabled) }
     fun setFontScalePercent(percent: Int) =
         viewModelScope.launch { settingsRepo.setFontScalePercent(percent) }
     fun setFontScaleEnabled(enabled: Boolean) =

@@ -720,6 +720,8 @@
     <string name="haptic_off">Aus</string>
     <string name="predictive_back_title">Predictive-Back-Animation</string>
     <string name="predictive_back_desc">Beim Zurückwischen vom Bildschirmrand folgt der Bildschirm dem Finger</string>
+    <string name="top_bar_blur_title">Gauß-Weichzeichnung der oberen Leiste</string>
+    <string name="top_bar_blur_desc">Die obere Leiste zeichnet den Inhalt dahinter unscharf; scrollende Inhalte laufen weichgezeichnet darunter durch</string>
     <string name="verify_settings_title">Bestätigungseinstellungen</string>
     <string name="verify_settings_desc">Wähle, welche Aktionen zuerst deine Identität verlangen</string>
     <string name="verify_settings_note">Diese Seite verlangt immer zuerst eine Bestätigung und ist bei erkanntem Root nicht verfügbar.</string>

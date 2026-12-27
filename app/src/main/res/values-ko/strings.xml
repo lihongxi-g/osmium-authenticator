@@ -720,6 +720,8 @@
     <string name="haptic_off">끔</string>
     <string name="predictive_back_title">예측형 뒤로 가기 애니메이션</string>
     <string name="predictive_back_desc">화면 가장자리에서 스와이프해 돌아갈 때 화면이 손가락을 따라갑니다</string>
+    <string name="top_bar_blur_title">상단 바 가우시안 블러</string>
+    <string name="top_bar_blur_desc">상단 바가 뒤의 내용을 흐리게 처리합니다. 스크롤하면 내용이 흐릿한 바 아래로 지나갑니다</string>
     <string name="verify_settings_title">인증 설정</string>
     <string name="verify_settings_desc">어떤 작업에서 먼저 본인 확인을 할지 선택합니다</string>
     <string name="verify_settings_note">이 페이지는 항상 본인 확인이 필요하며, 루팅이 감지되면 사용할 수 없습니다.</string>

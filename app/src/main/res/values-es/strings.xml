@@ -720,6 +720,8 @@
     <string name="haptic_off">Desactivado</string>
     <string name="predictive_back_title">Animación de retroceso predictivo</string>
     <string name="predictive_back_desc">Las pantallas siguen el dedo al deslizar desde el borde</string>
+    <string name="top_bar_blur_title">Desenfoque gaussiano en la barra superior</string>
+    <string name="top_bar_blur_desc">La barra superior desenfoca el contenido que hay detrás; al desplazarse, el contenido pasa por debajo con aspecto esmerilado</string>
     <string name="verify_settings_title">Ajustes de verificación</string>
     <string name="verify_settings_desc">Elige qué acciones piden tu identidad primero</string>
     <string name="verify_settings_note">Esta página siempre pide verificación y no está disponible si se detecta root.</string>

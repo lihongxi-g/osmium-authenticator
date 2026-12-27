@@ -84,7 +84,14 @@ fun SimpleTopBar(
     )
 }
 
-/** Keep the top bar clear, but let the last row scroll above the navigation bar. */
+/**
+ * Keeps the last row scrollable above the navigation bar while the first row
+ * still rests below the translucent top bar.
+ *
+ * The scroll viewport runs all the way to the top of the screen (behind the
+ * bar) so rows slide under the bar's blur; the top inset is therefore applied
+ * as scrolling content padding instead of viewport padding.
+ */
 @Composable
 fun Modifier.scrollBelowTopBar(
     padding: PaddingValues,
@@ -92,9 +99,11 @@ fun Modifier.scrollBelowTopBar(
 ): Modifier {
     // Keep these reads in layout: Scaffold updates its padding during measurement.
     val fixedPadding = object : PaddingValues by padding {
+        override fun calculateTopPadding() = 0.dp
         override fun calculateBottomPadding() = 0.dp
     }
     val scrollPadding = object : PaddingValues by PaddingValues(0.dp) {
+        override fun calculateTopPadding() = padding.calculateTopPadding()
         override fun calculateBottomPadding() = padding.calculateBottomPadding()
     }
     return this.padding(fixedPadding)

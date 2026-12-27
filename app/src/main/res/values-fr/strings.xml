@@ -720,6 +720,8 @@
     <string name="haptic_off">Désactivé</string>
     <string name="predictive_back_title">Animation de retour prédictif</string>
     <string name="predictive_back_desc">L’écran suit le doigt lors du retour par glissement depuis le bord</string>
+    <string name="top_bar_blur_title">Flou gaussien sur la barre supérieure</string>
+    <string name="top_bar_blur_desc">La barre supérieure floute le contenu situé derrière ; le contenu défilant passe dessous avec un effet dépoli</string>
     <string name="verify_settings_title">Réglages de vérification</string>
     <string name="verify_settings_desc">Choisissez les actions qui demandent votre identité</string>
     <string name="verify_settings_note">Cette page demande toujours une vérification et n’est pas disponible si un root est détecté.</string>

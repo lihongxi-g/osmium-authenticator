@@ -18,7 +18,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
+import com.safekey.authenticator.ui.components.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -174,6 +174,18 @@ fun AppearanceSettingsScreen(
                     )
                 },
                 onClick = { vm.nav.push(Screen.IconSettings) }
+            )
+
+            SettingRow(
+                icon = AppIcons.BlurOn,
+                title = stringResource(R.string.top_bar_blur_title),
+                description = stringResource(R.string.top_bar_blur_desc),
+                trailing = {
+                    Switch(
+                        checked = settings.topBarBlur,
+                        onCheckedChange = { vm.setTopBarBlur(it) }
+                    )
+                }
             )
 
             if ("predictiveBack" !in hiddenFeatures) SettingRow(

@@ -323,7 +323,8 @@ class MainActivity : FragmentActivity() {
                 fontFamily = effectiveFontFamily,
                 fontWeightBody = settings.fontWeightBody,
                 hapticEnabled = settings.hapticEnabled,
-                hapticIntensityPercent = settings.hapticIntensityPercent
+                hapticIntensityPercent = settings.hapticIntensityPercent,
+                topBarBlur = settings.topBarBlur
             ) {
                 // Screenshot policy follows the user setting (default: blocked).
                 LaunchedEffect(settings.allowScreenshots) {

@@ -720,6 +720,8 @@
     <string name="haptic_off">Выкл.</string>
     <string name="predictive_back_title">Анимация предсказуемого возврата</string>
     <string name="predictive_back_desc">Экран следует за пальцем при свайпе назад от края</string>
+    <string name="top_bar_blur_title">Размытие верхней панели по Гауссу</string>
+    <string name="top_bar_blur_desc">Верхняя панель размывает содержимое за собой; при прокрутке содержимое проходит под ней с эффектом матового стекла</string>
     <string name="verify_settings_title">Настройки подтверждения</string>
     <string name="verify_settings_desc">Выберите, какие действия сначала требуют подтверждения личности</string>
     <string name="verify_settings_note">Эта страница всегда требует подтверждения и недоступна при обнаружении root.</string>
