@@ -78,7 +78,7 @@
     <string name="details_secret_verified">Это действие требует аутентификации</string>
     <string name="settings_title">Настройки</string>
     <string name="settings_appearance">Внешний вид</string>
-    <string name="appearance_desc">Тема, размер текста, вибрация, сортировка, теги и язык</string>
+    <string name="appearance_desc">Тема, текст, размытие, вибрация, сортировка, теги и язык</string>
     <string name="settings_security">Безопасность</string>
     <string name="settings_data">Данные</string>
     <string name="settings_about">О приложении</string>
@@ -87,7 +87,7 @@
     <string name="theme_light">Светлая</string>
     <string name="theme_dark">Тёмная</string>
     <string name="dynamic_color">Динамический цвет (Material You)</string>
-    <string name="dynamic_color_desc">Использовать цвета обоев. Только Android 12+.</string>
+    <string name="dynamic_color_desc">Использовать цвета обоев на Android 12 и новее. Отключите, чтобы использовать синюю тему Osmium.</string>
     <string name="biometric_lock">Биометрическая блокировка</string>
     <string name="biometric_lock_desc">Требовать отпечаток, лицо или PIN устройства при открытии приложения.</string>
     <string name="biometric_unavailable">На устройстве не настроены биометрия или блокировка экрана. Сначала настройте их в системных настройках.</string>
@@ -223,7 +223,7 @@
     <string name="sort_copies">Число копирований</string>
     <string name="sort_copies_desc">Сначала частые</string>
     <string name="hide_codes">Скрыть коды</string>
-    <string name="hide_codes_desc">Коды показаны точками: нажмите, чтобы прочитать, и ещё раз, чтобы скопировать. Просмотр и отправка секретов по-прежнему отключены.</string>
+    <string name="hide_codes_desc">Показывать вместо кодов точки. Нажмите один раз, чтобы увидеть код, и ещё раз, чтобы скопировать его. Просмотр и отправка секретных ключей недоступны.</string>
     <string name="tap_to_reveal">Нажмите, чтобы показать</string>
     <string name="hide_codes_blocks_secret">Режим скрытых кодов: просмотр и отправка секретов отключены</string>
     <string name="time_offset">Калибровка часов</string>
@@ -261,8 +261,8 @@
     <string name="no_email_app">На устройстве не установлено почтовое приложение.</string>
     <string name="gate_on_open">Проверка при открытии</string>
     <string name="allow_screenshots">Разрешить снимки экрана</string>
-    <string name="allow_screenshots_desc">Выкл: снимки и запись экрана блокируются. Вкл: разрешены. Изменение требует проверки.</string>
-    <string name="gate_on_open_desc">Требовать проверку отпечатком или PIN при каждом открытии приложения (включая возврат из фона)</string>
+    <string name="allow_screenshots_desc">Разрешить скриншоты и запись экрана в Osmium. Для изменения потребуется проверка.</string>
+    <string name="gate_on_open_desc">Запрашивать подтверждение личности при запуске Osmium или возврате в приложение.</string>
     <string name="export_log">Экспорт журнала</string>
     <string name="export_log_desc">Копирует последние 100 строк журнала и сведения об устройстве в буфер обмена</string>
     <string name="export_log_done">Журнал скопирован в буфер обмена</string>
@@ -525,7 +525,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">Целостность устройства</string>
-    <string name="integrity_entry_desc">Отчёт о целостности устройства Android</string>
+    <string name="integrity_entry_desc">Просмотреть отчёт о целостности устройства Android.</string>
     <string name="integrity_title">Отчёт о целостности устройства Android</string>
     <string name="integrity_rescan">Повторить проверку</string>
     <string name="integrity_scanning">Проверка…</string>
@@ -720,10 +720,17 @@
     <string name="haptic_off">Выкл.</string>
     <string name="predictive_back_title">Анимация предсказуемого возврата</string>
     <string name="predictive_back_desc">Экран следует за пальцем при свайпе назад от края</string>
-    <string name="top_bar_blur_title">Размытие верхней панели по Гауссу</string>
-    <string name="top_bar_blur_desc">Верхняя панель размывает содержимое за собой; при прокрутке содержимое проходит под ней с эффектом матового стекла</string>
+    <string name="top_bar_blur_title">Размытие по Гауссу</string>
+    <string name="top_bar_blur_desc">Размывает содержимое при прокрутке под верхней панелью.</string>
+    <string name="top_bar_blur_enabled">Включить размытие</string>
+    <string name="top_bar_blur_radius">Радиус размытия</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">Выкл.</string>
+    <string name="top_bar_blur_unsupported">Размытие верхней панели требует Android 12 или новее.</string>
+    <string name="top_bar_blur_preview">Предпросмотр</string>
+    <string name="top_bar_blur_reset">Восстановить значение по умолчанию</string>
     <string name="verify_settings_title">Настройки подтверждения</string>
-    <string name="verify_settings_desc">Выберите, какие действия сначала требуют подтверждения личности</string>
+    <string name="verify_settings_desc">Выберите действия, требующие подтверждения личности.</string>
     <string name="verify_settings_note">Эта страница всегда требует подтверждения и недоступна при обнаружении root.</string>
     <string name="verify_always">Всегда</string>
     <string name="verify_no_method_title">Способа подтверждения пока нет</string>

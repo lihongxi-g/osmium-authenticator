@@ -78,7 +78,7 @@
     <string name="details_secret_verified">Esta acción requiere autenticación</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_appearance">Apariencia</string>
-    <string name="appearance_desc">Tema, tamaño del texto, vibración, orden, etiquetas e idioma</string>
+    <string name="appearance_desc">Tema, texto, desenfoque, vibración, ordenación, etiquetas e idioma</string>
     <string name="settings_security">Seguridad</string>
     <string name="settings_data">Datos</string>
     <string name="settings_about">Acerca de</string>
@@ -87,7 +87,7 @@
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
     <string name="dynamic_color">Color dinámico (Material You)</string>
-    <string name="dynamic_color_desc">Usa los colores de tu fondo de pantalla. Solo Android 12+.</string>
+    <string name="dynamic_color_desc">Usa los colores del fondo de pantalla en Android 12 o posterior. Desactívalo para usar el tema azul de Osmium.</string>
     <string name="biometric_lock">Bloqueo biométrico</string>
     <string name="biometric_lock_desc">Exige huella, rostro o PIN del dispositivo para abrir la aplicación.</string>
     <string name="biometric_unavailable">No hay biometría ni bloqueo de pantalla configurado en este dispositivo. Configúralo primero en los ajustes del sistema.</string>
@@ -223,7 +223,7 @@
     <string name="sort_copies">Número de copias</string>
     <string name="sort_copies_desc">Las más copiadas primero</string>
     <string name="hide_codes">Ocultar códigos</string>
-    <string name="hide_codes_desc">Los códigos se muestran como puntos: toca uno para verlo y otra vez para copiarlo. Ver y compartir secretos sigue desactivado.</string>
+    <string name="hide_codes_desc">Muestra los códigos como puntos. Toca una vez para ver un código y otra para copiarlo. No se pueden ver ni compartir las claves secretas.</string>
     <string name="tap_to_reveal">Toca para ver</string>
     <string name="hide_codes_blocks_secret">Modo de códigos ocultos: ver y compartir secretos está desactivado</string>
     <string name="time_offset">Calibración de reloj</string>
@@ -261,8 +261,8 @@
     <string name="no_email_app">No hay ninguna aplicación de correo instalada en este dispositivo.</string>
     <string name="gate_on_open">Verificar al abrir</string>
     <string name="allow_screenshots">Permitir capturas de pantalla</string>
-    <string name="allow_screenshots_desc">Desactivado: se bloquean capturas y grabaciones. Activado: se permiten. Cambiarlo requiere verificación.</string>
-    <string name="gate_on_open_desc">Exige verificación con huella o PIN cada vez que se abre la aplicación (incluido al volver del segundo plano)</string>
+    <string name="allow_screenshots_desc">Permitir capturas de pantalla y grabaciones de pantalla en Osmium. Cambiar esto requiere verificación.</string>
+    <string name="gate_on_open_desc">Requerir verificación al abrir Osmium o al volver a él.</string>
     <string name="export_log">Exportar registro</string>
     <string name="export_log_desc">Copia las últimas 100 líneas del registro más la información del dispositivo al portapapeles</string>
     <string name="export_log_done">Registro copiado al portapapeles</string>
@@ -525,7 +525,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">Integridad del dispositivo</string>
-    <string name="integrity_entry_desc">Informe de integridad del dispositivo Android</string>
+    <string name="integrity_entry_desc">Ver el informe de integridad del dispositivo Android.</string>
     <string name="integrity_title">Informe de integridad del dispositivo Android</string>
     <string name="integrity_rescan">Volver a analizar</string>
     <string name="integrity_scanning">Analizando…</string>
@@ -720,10 +720,17 @@
     <string name="haptic_off">Desactivado</string>
     <string name="predictive_back_title">Animación de retroceso predictivo</string>
     <string name="predictive_back_desc">Las pantallas siguen el dedo al deslizar desde el borde</string>
-    <string name="top_bar_blur_title">Desenfoque gaussiano en la barra superior</string>
-    <string name="top_bar_blur_desc">La barra superior desenfoca el contenido que hay detrás; al desplazarse, el contenido pasa por debajo con aspecto esmerilado</string>
+    <string name="top_bar_blur_title">Desenfoque gaussiano</string>
+    <string name="top_bar_blur_desc">Desenfoca el contenido que se desplaza detrás de la barra superior.</string>
+    <string name="top_bar_blur_enabled">Activar desenfoque</string>
+    <string name="top_bar_blur_radius">Radio de desenfoque</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">Desactivado</string>
+    <string name="top_bar_blur_unsupported">El desenfoque de la barra superior requiere Android 12 o posterior.</string>
+    <string name="top_bar_blur_preview">Vista previa</string>
+    <string name="top_bar_blur_reset">Restablecer al valor predeterminado</string>
     <string name="verify_settings_title">Ajustes de verificación</string>
-    <string name="verify_settings_desc">Elige qué acciones piden tu identidad primero</string>
+    <string name="verify_settings_desc">Elige qué acciones requieren verificación.</string>
     <string name="verify_settings_note">Esta página siempre pide verificación y no está disponible si se detecta root.</string>
     <string name="verify_always">Siempre</string>
     <string name="verify_no_method_title">Aún no hay método de verificación</string>

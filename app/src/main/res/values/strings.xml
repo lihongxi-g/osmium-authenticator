@@ -83,7 +83,7 @@
 
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="appearance_desc">Theme, text size, vibration, sorting, tags and language</string>
+    <string name="appearance_desc">Theme, text, blur, vibration, sorting, tags, and language</string>
     <string name="settings_security">Security</string>
     <string name="settings_data">Data</string>
     <string name="settings_about">About</string>
@@ -92,7 +92,7 @@
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="dynamic_color">Dynamic color (Material You)</string>
-    <string name="dynamic_color_desc">Use colors from your wallpaper. Android 12+ only.</string>
+    <string name="dynamic_color_desc">Use colors from your wallpaper on Android 12 and later. Turn this off to use Osmium’s blue theme.</string>
     <string name="biometric_lock">Biometric lock</string>
     <string name="biometric_lock_desc">Require fingerprint, face, or device PIN to open the app.</string>
     <string name="biometric_unavailable">No biometric or screen lock is set up on this device. Set one in system settings first.</string>
@@ -233,7 +233,7 @@
     <string name="sort_copies">Copy count</string>
     <string name="sort_copies_desc">Most copied first</string>
     <string name="hide_codes">Hide codes</string>
-    <string name="hide_codes_desc">Codes show as dots — tap one to read it, tap again to copy. Viewing/sharing secrets is disabled.</string>
+    <string name="hide_codes_desc">Show codes as dots. Tap to reveal a code, then tap again to copy it. Viewing or sharing secrets is disabled.</string>
     <string name="tap_to_reveal">Tap to show</string>
     <string name="hide_codes_blocks_secret">Hidden codes mode: viewing and sharing secrets is disabled</string>
     <string name="time_offset">Clock calibration</string>
@@ -275,8 +275,8 @@
 
     <string name="gate_on_open">Verify on open</string>
     <string name="allow_screenshots">Allow screenshots</string>
-    <string name="allow_screenshots_desc">Off: screenshots and screen recordings are blocked. On: they are allowed. Changing this requires verification.</string>
-    <string name="gate_on_open_desc">Require fingerprint or PIN verification every time the app opens (including returning from the background)</string>
+    <string name="allow_screenshots_desc">Allow screenshots and screen recordings in Osmium. Changing this requires verification.</string>
+    <string name="gate_on_open_desc">Require verification when you open Osmium or return to it.</string>
     <string name="export_log">Export log</string>
     <string name="export_log_desc">Copies the latest 100 log lines plus device info to the clipboard</string>
     <string name="export_log_done">Log copied to clipboard</string>
@@ -542,7 +542,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">Device integrity</string>
-    <string name="integrity_entry_desc">Android device integrity report</string>
+    <string name="integrity_entry_desc">View the Android device integrity report.</string>
     <string name="integrity_title">Android Device Integrity Report</string>
     <string name="integrity_rescan">Re-scan</string>
     <string name="integrity_scanning">Scanning…</string>
@@ -737,10 +737,17 @@
     <string name="haptic_off">Off</string>
     <string name="predictive_back_title">Predictive back animation</string>
     <string name="predictive_back_desc">Screens follow your finger while you swipe back from the screen edge</string>
-    <string name="top_bar_blur_title">Gaussian blur top bar</string>
-    <string name="top_bar_blur_desc">Blur the content behind the top bar; scrolling content passes beneath it with a frosted look</string>
+    <string name="top_bar_blur_title">Gaussian blur</string>
+    <string name="top_bar_blur_desc">Blur the content that scrolls behind the top bar.</string>
+    <string name="top_bar_blur_enabled">Enable blur</string>
+    <string name="top_bar_blur_radius">Blur radius</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">Off</string>
+    <string name="top_bar_blur_unsupported">Top bar blur requires Android 12 or later.</string>
+    <string name="top_bar_blur_preview">Preview</string>
+    <string name="top_bar_blur_reset">Reset to default</string>
     <string name="verify_settings_title">Verification settings</string>
-    <string name="verify_settings_desc">Choose which actions ask for your identity first</string>
+    <string name="verify_settings_desc">Choose which actions require verification.</string>
     <string name="verify_settings_note">This page always asks for verification first, and it is unavailable while the device looks rooted.</string>
     <string name="verify_always">Always</string>
     <string name="verify_no_method_title">No verification method yet</string>

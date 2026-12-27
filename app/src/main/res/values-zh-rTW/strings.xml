@@ -83,7 +83,7 @@
 
     <string name="settings_title">設定</string>
     <string name="settings_appearance">外觀</string>
-    <string name="appearance_desc">主題、字體大小、震動、排序、標籤和語言</string>
+    <string name="appearance_desc">主題、文字、模糊、震動、排序、標籤與語言</string>
     <string name="settings_security">安全性</string>
     <string name="settings_data">数據</string>
     <string name="settings_about">關於</string>
@@ -92,7 +92,7 @@
     <string name="theme_light">淺色</string>
     <string name="theme_dark">深色</string>
     <string name="dynamic_color">動態取色（Material You）</string>
-    <string name="dynamic_color_desc">跟隨壁紙取色，僅 Android 12+ 支援。</string>
+    <string name="dynamic_color_desc">Android 12 以上可使用桌布色彩；關閉後改用 Osmium 內建藍色。</string>
     <string name="biometric_lock">生物辨識锁</string>
     <string name="biometric_lock_desc">打開應用時需要指紋、人臉或裝置密碼驗證。</string>
     <string name="biometric_unavailable">裝置沒有設定生物辨識或螢幕鎖定密碼，請先在系統設定中新增。</string>
@@ -230,7 +230,7 @@
     <string name="sort_copies">按複製次數</string>
     <string name="sort_copies_desc">複製最多的在前</string>
     <string name="hide_codes">隱藏驗證碼</string>
-    <string name="hide_codes_desc">驗證碼以圓點顯示，點一下可直接查看，再點一下複製。檢視與分享金鑰仍被停用。</string>
+    <string name="hide_codes_desc">以圓點遮住驗證碼。點一下顯示，再點一下複製。此模式下無法檢視或分享金鑰。</string>
     <string name="tap_to_reveal">點按顯示</string>
     <string name="hide_codes_blocks_secret">隱藏驗證碼模式下無法顯示和分享金鑰</string>
     <string name="time_offset">時鐘校準</string>
@@ -272,8 +272,8 @@
 
     <string name="gate_on_open">打開時驗證</string>
     <string name="allow_screenshots">允許螢幕截圖</string>
-    <string name="allow_screenshots_desc">關閉：阻止螢幕截圖和錄屏。開啟：允許螢幕截圖和錄屏。修改此設定需要驗證身份。</string>
-    <string name="gate_on_open_desc">每次打開應用（包括從背景切回）都要求指紋或 PIN 驗證</string>
+    <string name="allow_screenshots_desc">允許擷取 Osmium 螢幕截圖與錄影。變更此設定需要驗證身分。</string>
+    <string name="gate_on_open_desc">開啟 Osmium 或從背景切回時，需要驗證身分。</string>
     <string name="export_log">匯出日志</string>
     <string name="export_log_desc">將最新 100 行日志和裝置信息複製到剪貼簿</string>
     <string name="export_log_done">日志已複製到剪貼簿</string>
@@ -538,7 +538,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">裝置完整性</string>
-    <string name="integrity_entry_desc">Android 裝置完整性檢測報告</string>
+    <string name="integrity_entry_desc">檢視 Android 裝置完整性報告。</string>
     <string name="integrity_title">Android 裝置完整性檢測報告</string>
     <string name="integrity_rescan">重新檢測</string>
     <string name="integrity_scanning">檢測中…</string>
@@ -733,10 +733,17 @@
     <string name="haptic_off">關閉</string>
     <string name="predictive_back_title">預測式返回動畫</string>
     <string name="predictive_back_desc">從螢幕邊緣滑動返回時，頁面跟著手指移動</string>
-    <string name="top_bar_blur_title">頂部高斯模糊</string>
-    <string name="top_bar_blur_desc">頂部列使用高斯模糊背景，捲動時內容從列下方模糊透出</string>
+    <string name="top_bar_blur_title">高斯模糊</string>
+    <string name="top_bar_blur_desc">模糊從頂部工具列後方捲過的內容。</string>
+    <string name="top_bar_blur_enabled">啟用模糊</string>
+    <string name="top_bar_blur_radius">模糊半徑</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">關閉</string>
+    <string name="top_bar_blur_unsupported">頂部工具列模糊需要 Android 12 以上版本。</string>
+    <string name="top_bar_blur_preview">預覽</string>
+    <string name="top_bar_blur_reset">重設為預設值</string>
     <string name="verify_settings_title">驗證設定</string>
-    <string name="verify_settings_desc">選擇哪些功能在動手前先驗證身分</string>
+    <string name="verify_settings_desc">選擇哪些動作需要驗證。</string>
     <string name="verify_settings_note">進入本頁始終需要先驗證身分；偵測到 root 時本頁無法使用。</string>
     <string name="verify_always">始終驗證</string>
     <string name="verify_no_method_title">還沒有可用的驗證方式</string>

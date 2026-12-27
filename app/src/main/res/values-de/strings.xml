@@ -78,7 +78,7 @@
     <string name="details_secret_verified">Diese Aktion erfordert eine Authentifizierung</string>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_appearance">Darstellung</string>
-    <string name="appearance_desc">Design, Textgröße, Vibration, Sortierung, Tags und Sprache</string>
+    <string name="appearance_desc">Design, Text, Unschärfe, Vibration, Sortierung, Tags und Sprache</string>
     <string name="settings_security">Sicherheit</string>
     <string name="settings_data">Daten</string>
     <string name="settings_about">Über</string>
@@ -87,7 +87,7 @@
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
     <string name="dynamic_color">Dynamische Farbe (Material You)</string>
-    <string name="dynamic_color_desc">Verwendet Farben aus deinem Hintergrundbild. Nur Android 12+.</string>
+    <string name="dynamic_color_desc">Verwendet ab Android 12 die Farben deines Hintergrundbilds. Ist die Option aus, verwendet Osmium sein blaues Design.</string>
     <string name="biometric_lock">Biometrische Sperre</string>
     <string name="biometric_lock_desc">Fingerabdruck, Gesicht oder Geräte-PIN beim Öffnen der App erforderlich.</string>
     <string name="biometric_unavailable">Auf diesem Gerät ist keine Biometrie oder Bildschirmsperre eingerichtet. Richte zuerst eine in den Systemeinstellungen ein.</string>
@@ -223,7 +223,7 @@
     <string name="sort_copies">Kopienzahl</string>
     <string name="sort_copies_desc">Meistkopierte zuerst</string>
     <string name="hide_codes">Codes ausblenden</string>
-    <string name="hide_codes_desc">Codes erscheinen als Punkte – antippen zum Lesen, erneut antippen zum Kopieren. Anzeigen/Teilen von Geheimnissen bleibt deaktiviert.</string>
+    <string name="hide_codes_desc">Zeigt Codes als Punkte an. Tippe einmal zum Anzeigen, erneut zum Kopieren. Geheime Schlüssel lassen sich nicht anzeigen oder teilen.</string>
     <string name="tap_to_reveal">Zum Anzeigen tippen</string>
     <string name="hide_codes_blocks_secret">Modus „Codes ausblenden“: Anzeigen und Teilen von Geheimnissen ist deaktiviert</string>
     <string name="time_offset">Uhrkalibrierung</string>
@@ -261,8 +261,8 @@
     <string name="no_email_app">Auf diesem Gerät ist keine E-Mail-App installiert.</string>
     <string name="gate_on_open">Beim Öffnen verifizieren</string>
     <string name="allow_screenshots">Screenshots erlauben</string>
-    <string name="allow_screenshots_desc">Aus: Screenshots und Bildschirmaufnahmen werden blockiert. Ein: sie sind erlaubt. Ändern erfordert Verifizierung.</string>
-    <string name="gate_on_open_desc">Verlangt bei jedem Öffnen der App Fingerabdruck- oder PIN-Verifizierung (auch bei Rückkehr aus dem Hintergrund)</string>
+    <string name="allow_screenshots_desc">Erlaubt Screenshots und Bildschirmaufnahmen in Osmium. Zum Ändern musst du deine Identität bestätigen.</string>
+    <string name="gate_on_open_desc">Bestätige deine Identität beim Öffnen von Osmium und bei der Rückkehr zur App.</string>
     <string name="export_log">Protokoll exportieren</string>
     <string name="export_log_desc">Kopiert die letzten 100 Protokollzeilen plus Geräteinfo in die Zwischenablage</string>
     <string name="export_log_done">Protokoll in die Zwischenablage kopiert</string>
@@ -525,7 +525,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">Geräteintegrität</string>
-    <string name="integrity_entry_desc">Integritätsbericht für Android-Geräte</string>
+    <string name="integrity_entry_desc">Bericht zur Integrität des Android-Geräts anzeigen.</string>
     <string name="integrity_title">Integritätsbericht für Android-Geräte</string>
     <string name="integrity_rescan">Erneut prüfen</string>
     <string name="integrity_scanning">Prüfe…</string>
@@ -720,10 +720,17 @@
     <string name="haptic_off">Aus</string>
     <string name="predictive_back_title">Predictive-Back-Animation</string>
     <string name="predictive_back_desc">Beim Zurückwischen vom Bildschirmrand folgt der Bildschirm dem Finger</string>
-    <string name="top_bar_blur_title">Gauß-Weichzeichnung der oberen Leiste</string>
-    <string name="top_bar_blur_desc">Die obere Leiste zeichnet den Inhalt dahinter unscharf; scrollende Inhalte laufen weichgezeichnet darunter durch</string>
+    <string name="top_bar_blur_title">Gaußsche Unschärfe</string>
+    <string name="top_bar_blur_desc">Zeigt Inhalte unscharf an, wenn sie hinter der oberen Leiste vorbeiscrollen.</string>
+    <string name="top_bar_blur_enabled">Unschärfe aktivieren</string>
+    <string name="top_bar_blur_radius">Unschärferadius</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">Aus</string>
+    <string name="top_bar_blur_unsupported">Die Unschärfe der oberen Leiste ist ab Android 12 verfügbar.</string>
+    <string name="top_bar_blur_preview">Vorschau</string>
+    <string name="top_bar_blur_reset">Auf Standard zurücksetzen</string>
     <string name="verify_settings_title">Bestätigungseinstellungen</string>
-    <string name="verify_settings_desc">Wähle, welche Aktionen zuerst deine Identität verlangen</string>
+    <string name="verify_settings_desc">Wähle, bei welchen Aktionen du deine Identität bestätigen musst.</string>
     <string name="verify_settings_note">Diese Seite verlangt immer zuerst eine Bestätigung und ist bei erkanntem Root nicht verfügbar.</string>
     <string name="verify_always">Immer</string>
     <string name="verify_no_method_title">Noch keine Bestätigungsmethode</string>

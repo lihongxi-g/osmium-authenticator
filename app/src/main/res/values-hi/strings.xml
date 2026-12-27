@@ -78,7 +78,7 @@
     <string name="details_secret_verified">इस कार्रवाई के लिए प्रमाणीकरण आवश्यक है</string>
     <string name="settings_title">सेटिंग्स</string>
     <string name="settings_appearance">दिखावट</string>
-    <string name="appearance_desc">थीम, टेक्स्ट आकार, कंपन, क्रम, टैग और भाषा</string>
+    <string name="appearance_desc">थीम, टेक्स्ट, ब्लर, वाइब्रेशन, क्रमबद्धता, टैग और भाषा</string>
     <string name="settings_security">सुरक्षा</string>
     <string name="settings_data">डेटा</string>
     <string name="settings_about">जानकारी</string>
@@ -87,7 +87,7 @@
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>
     <string name="dynamic_color">डायनामिक रंग (Material You)</string>
-    <string name="dynamic_color_desc">वॉलपेपर से रंग लें। केवल Android 12+।</string>
+    <string name="dynamic_color_desc">Android 12 और उसके बाद के वर्शन में वॉलपेपर के रंग इस्तेमाल करें। बंद करने पर Osmium की नीली थीम दिखेगी।</string>
     <string name="biometric_lock">बायोमेट्रिक लॉक</string>
     <string name="biometric_lock_desc">ऐप खोलने पर फ़िंगरप्रिंट, चेहरा या डिवाइस PIN आवश्यक।</string>
     <string name="biometric_unavailable">इस डिवाइस पर कोई बायोमेट्रिक या स्क्रीन लॉक सेट नहीं है। पहले सिस्टम सेटिंग्स में सेट करें।</string>
@@ -223,7 +223,7 @@
     <string name="sort_copies">कॉपी संख्या</string>
     <string name="sort_copies_desc">सबसे अधिक कॉपी पहले</string>
     <string name="hide_codes">कोड छिपाएँ</string>
-    <string name="hide_codes_desc">कोड बिंदुओं के रूप में दिखते हैं — पढ़ने के लिए टैप करें, फिर कॉपी करने के लिए दोबारा टैप करें। गुप्त कुंजी देखना/साझा करना अब भी बंद है।</string>
+    <string name="hide_codes_desc">कोड को बिंदुओं में दिखाएँ। देखने के लिए एक बार टैप करें, कॉपी करने के लिए दोबारा टैप करें। गुप्त कुंजियाँ देख या साझा नहीं कर सकते।</string>
     <string name="tap_to_reveal">दिखाने के लिए टैप करें</string>
     <string name="hide_codes_blocks_secret">छिपे कोड मोड: गुप्त कुंजी देखना और साझा करना अक्षम</string>
     <string name="time_offset">घड़ी कैलिब्रेशन</string>
@@ -261,8 +261,8 @@
     <string name="no_email_app">इस डिवाइस पर कोई ईमेल ऐप इंस्टॉल नहीं है।</string>
     <string name="gate_on_open">खोलने पर सत्यापन</string>
     <string name="allow_screenshots">स्क्रीनशॉट की अनुमति</string>
-    <string name="allow_screenshots_desc">बंद: स्क्रीनशॉट और रिकॉर्डिंग अवरुद्ध। चालू: अनुमत। बदलने के लिए सत्यापन आवश्यक।</string>
-    <string name="gate_on_open_desc">हर बार ऐप खोलने पर फ़िंगरप्रिंट या PIN सत्यापन आवश्यक (बैकग्राउंड से लौटने पर भी)</string>
+    <string name="allow_screenshots_desc">Osmium में स्क्रीनशॉट और स्क्रीन रिकॉर्डिंग की अनुमति दें। इस सेटिंग को बदलने के लिए सत्यापन ज़रूरी है।</string>
+    <string name="gate_on_open_desc">Osmium खोलने पर या ऐप में वापस आने पर पहचान की पुष्टि करें।</string>
     <string name="export_log">लॉग निर्यात करें</string>
     <string name="export_log_desc">अंतिम 100 लॉग पंक्तियाँ और डिवाइस जानकारी क्लिपबोर्ड पर कॉपी करता है</string>
     <string name="export_log_done">लॉग क्लिपबोर्ड पर कॉपी हुआ</string>
@@ -525,7 +525,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">डिवाइस अखंडता</string>
-    <string name="integrity_entry_desc">Android डिवाइस अखंडता रिपोर्ट</string>
+    <string name="integrity_entry_desc">Android डिवाइस की अखंडता रिपोर्ट देखें.</string>
     <string name="integrity_title">Android डिवाइस अखंडता रिपोर्ट</string>
     <string name="integrity_rescan">फिर से स्कैन करें</string>
     <string name="integrity_scanning">स्कैन हो रहा है…</string>
@@ -720,10 +720,17 @@
     <string name="haptic_off">बंद</string>
     <string name="predictive_back_title">प्रेडिक्टिव बैक एनिमेशन</string>
     <string name="predictive_back_desc">स्क्रीन किनारे से स्वाइप करके लौटते समय स्क्रीन उंगली के साथ चलती है</string>
-    <string name="top_bar_blur_title">ऊपरी बार पर गॉसियन ब्लर</string>
-    <string name="top_bar_blur_desc">ऊपरी बार अपने पीछे की सामग्री को धुंधला करता है; स्क्रॉल करने पर सामग्री धुंधली पृष्ठभूमि के नीचे से गुज़रती है</string>
+    <string name="top_bar_blur_title">गॉसियन ब्लर</string>
+    <string name="top_bar_blur_desc">ऊपरी बार के पीछे से गुज़रने वाली सामग्री धुंधली दिखती है।</string>
+    <string name="top_bar_blur_enabled">ब्लर सक्षम करें</string>
+    <string name="top_bar_blur_radius">ब्लर त्रिज्या</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">बंद</string>
+    <string name="top_bar_blur_unsupported">ऊपरी बार का ब्लर Android 12 या उसके बाद के वर्शन में उपलब्ध है।</string>
+    <string name="top_bar_blur_preview">पूर्वावलोकन</string>
+    <string name="top_bar_blur_reset">डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="verify_settings_title">सत्यापन सेटिंग</string>
-    <string name="verify_settings_desc">चुनें कि कौन-सी क्रियाएँ पहले पहचान सत्यापित करें</string>
+    <string name="verify_settings_desc">चुनें कि किन क्रियाओं के लिए सत्यापन आवश्यक है.</string>
     <string name="verify_settings_note">यह पेज हमेशा पहले सत्यापन मांगता है और रूट मिलने पर उपलब्ध नहीं होता।</string>
     <string name="verify_always">हमेशा</string>
     <string name="verify_no_method_title">अभी कोई सत्यापन तरीका नहीं</string>

@@ -78,7 +78,7 @@
     <string name="details_secret_verified">この操作には認証が必要です</string>
     <string name="settings_title">設定</string>
     <string name="settings_appearance">外観</string>
-    <string name="appearance_desc">テーマ、文字サイズ、振動、並び順、タグ、言語</string>
+    <string name="appearance_desc">テーマ、テキスト、ぼかし、バイブレーション、並べ替え、タグ、言語</string>
     <string name="settings_security">セキュリティ</string>
     <string name="settings_data">データ</string>
     <string name="settings_about">アプリ情報</string>
@@ -87,7 +87,7 @@
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
     <string name="dynamic_color">ダイナミックカラー（Material You）</string>
-    <string name="dynamic_color_desc">壁紙の色を使用します。Android 12以降のみ。</string>
+    <string name="dynamic_color_desc">Android 12 以降で壁紙の色を使用します。オフにすると Osmium の青色のテーマを使用します。</string>
     <string name="biometric_lock">生体認証ロック</string>
     <string name="biometric_lock_desc">アプリを開く際に指紋・顔・端末PINを要求します。</string>
     <string name="biometric_unavailable">この端末には生体認証や画面ロックが設定されていません。先にシステム設定で設定してください。</string>
@@ -223,7 +223,7 @@
     <string name="sort_copies">コピー回数</string>
     <string name="sort_copies_desc">コピー回数が多い順</string>
     <string name="hide_codes">コードを隠す</string>
-    <string name="hide_codes_desc">コードはドット表示です。タップで内容を確認、もう一度タップでコピー。秘密鍵の表示・共有は引き続き無効です。</string>
+    <string name="hide_codes_desc">コードを点で隠します。1 回目のタップで表示し、もう一度タップするとコピーできます。シークレットキーは表示・共有できません。</string>
     <string name="tap_to_reveal">タップで表示</string>
     <string name="hide_codes_blocks_secret">コード非表示モード：秘密鍵の表示と共有は無効です</string>
     <string name="time_offset">時計の較正</string>
@@ -261,8 +261,8 @@
     <string name="no_email_app">この端末にはメールアプリがインストールされていません。</string>
     <string name="gate_on_open">開くときに認証</string>
     <string name="allow_screenshots">スクリーンショットを許可</string>
-    <string name="allow_screenshots_desc">オフ：スクリーンショットと画面録画をブロック。オン：許可。変更には認証が必要です。</string>
-    <string name="gate_on_open_desc">アプリを開くたびに指紋またはPIN認証を要求します（バックグラウンドからの復帰を含む）</string>
+    <string name="allow_screenshots_desc">Osmium でスクリーンショットと画面録画を許可します。これを変更するには認証が必要です。</string>
+    <string name="gate_on_open_desc">アプリを開いたときや、バックグラウンドから戻ったときに本人確認を行います。</string>
     <string name="export_log">ログをエクスポート</string>
     <string name="export_log_desc">最新100行のログと端末情報をクリップボードにコピーします</string>
     <string name="export_log_done">ログをクリップボードにコピーしました</string>
@@ -525,7 +525,7 @@
 
     <!-- Device integrity report (2026-09) -->
     <string name="integrity_entry_title">デバイスの整合性</string>
-    <string name="integrity_entry_desc">Androidデバイス整合性レポート</string>
+    <string name="integrity_entry_desc">Android デバイスの整合性レポートを表示します。</string>
     <string name="integrity_title">Androidデバイス整合性レポート</string>
     <string name="integrity_rescan">再スキャン</string>
     <string name="integrity_scanning">スキャン中…</string>
@@ -720,10 +720,17 @@
     <string name="haptic_off">オフ</string>
     <string name="predictive_back_title">予測型戻るアニメーション</string>
     <string name="predictive_back_desc">画面端からスワイプして戻るとき、画面が指に追従します</string>
-    <string name="top_bar_blur_title">トップバーのガウスぼかし</string>
-    <string name="top_bar_blur_desc">トップバーの背面の内容をぼかします。スクロール時に内容がすりガラス越しのように下を流れます</string>
+    <string name="top_bar_blur_title">ガウスぼかし</string>
+    <string name="top_bar_blur_desc">トップバーの背後を通る内容をぼかします。</string>
+    <string name="top_bar_blur_enabled">ぼかしを有効にする</string>
+    <string name="top_bar_blur_radius">ぼかしの半径</string>
+    <string name="top_bar_blur_radius_value">%1$d dp</string>
+    <string name="top_bar_blur_off">オフ</string>
+    <string name="top_bar_blur_unsupported">トップバーのぼかしには Android 12 以降が必要です。</string>
+    <string name="top_bar_blur_preview">プレビュー</string>
+    <string name="top_bar_blur_reset">デフォルトにリセット</string>
     <string name="verify_settings_title">認証設定</string>
-    <string name="verify_settings_desc">どの操作で先に本人確認を行うかを選びます</string>
+    <string name="verify_settings_desc">本人確認が必要な操作を選びます。</string>
     <string name="verify_settings_note">このページを開くには常に本人確認が必要です。root を検出した場合は使用できません。</string>
     <string name="verify_always">常に認証</string>
     <string name="verify_no_method_title">認証方法がありません</string>
