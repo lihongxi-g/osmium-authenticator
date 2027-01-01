@@ -46,12 +46,27 @@ import com.safekey.authenticator.ui.theme.LocalTopBarBlur
 import com.safekey.authenticator.ui.theme.LocalTopBarBlurRadiusDp
 import kotlin.math.ceil
 
-private val TopBarFadeLead = 24.dp
+// The frost stays essentially solid behind the bar and only eases out past
+// its bottom edge. A short lead lets the mask begin above the edge without a
+// visible start line.
+private val TopBarFadeLead = 6.dp
+private const val TopBarFadeStops = 64
 private const val TopBarSampleScale = 0.5f
 
 // The wider the blur, the farther the frost eases into the sharp content.
 // Cap the work to a short strip even at the maximum radius.
-private fun topBarFadeTail(radiusDp: Int) = (20f + 0.45f * radiusDp).coerceAtMost(42f).dp
+private fun topBarFadeTail(radiusDp: Int) =
+    (18f + 0.45f * radiusDp).coerceIn(22f, 40f).dp
+
+/**
+ * Smootherstep falloff from 1 to 0. Both ends are flat in value, slope and
+ * curvature, so the faintest and strongest parts of the frost blend into the
+ * bar and the page without a Mach band or a visible end line.
+ */
+private fun topBarFadeAlpha(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return 1f - x * x * x * (x * (x * 6f - 15f) + 10f)
+}
 
 internal fun supportsTopBarBlur(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -257,18 +272,22 @@ private fun TopBarBackdrop(
                 sample.renderEffect = BlurEffect(sampleRadius, sampleRadius, TileMode.Clamp)
                 // Leave a clear pixel guard at the offscreen edge: the GPU
                 // can partially blend the last row of a full-size DstIn mask.
-                val fadeEnd = size.height - minOf(2f, size.height * 0.25f)
-                // Fade across both sides of the bar edge, easing to zero so
-                // neither the start nor the end reads as a horizontal seam.
+                val fadeEnd = (barHeightPx + topBarFadeTail(radiusDp).toPx())
+                    .coerceAtMost(size.height - minOf(2f, size.height * 0.25f))
+                    .coerceAtLeast(barHeightPx + 1f)
+                val fadeStart = (barHeightPx - TopBarFadeLead.toPx())
+                    .coerceAtLeast(0f)
+                    .coerceAtMost(fadeEnd - 1f)
+                // Enough stops that the sampled curve is itself smooth; a
+                // handful of hand-tuned stops leaves visible bands (Mach
+                // bands) where the slope changes.
+                val stops = Array(TopBarFadeStops + 1) { index ->
+                    val t = index / TopBarFadeStops.toFloat()
+                    t to Color.Black.copy(alpha = topBarFadeAlpha(t))
+                }
                 val fade = Brush.verticalGradient(
-                    0f to Color.Black,
-                    0.15f to Color.Black.copy(alpha = 0.96f),
-                    0.34f to Color.Black.copy(alpha = 0.75f),
-                    0.50f to Color.Black.copy(alpha = 0.47f),
-                    0.70f to Color.Black.copy(alpha = 0.22f),
-                    0.88f to Color.Black.copy(alpha = 0.045f),
-                    1f to Color.Transparent,
-                    startY = (barHeightPx.coerceAtMost(fadeEnd) - TopBarFadeLead.toPx()).coerceAtLeast(0f),
+                    *stops,
+                    startY = fadeStart,
                     endY = fadeEnd
                 )
                 onDrawBehind {

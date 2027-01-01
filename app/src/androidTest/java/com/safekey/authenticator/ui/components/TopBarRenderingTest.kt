@@ -168,12 +168,25 @@ class TopBarRenderingTest {
             fun strengthAt(y: Int): Float = pixels[x, y].red.let { if (dark) 1f - it else it }
             if (enabled.value) {
                 // Sampling only spaced-apart points missed a bright single-pixel
-                // row at the offscreen layer's bottom. Check every physical row.
+                // row at the offscreen layer's bottom. Check every physical row
+                // and compare each step with the surrounding ones, so a genuine
+                // smooth ramp is not mistaken for a seam while a one-row spike
+                // still fails.
                 val first = edge - (22 * density).roundToInt()
                 val last = edge + (52 * density).roundToInt()
-                val spike = (first until last).maxBy { strengthAt(it + 1) - strengthAt(it) }
-                val increase = strengthAt(spike + 1) - strengthAt(spike)
-                assertTrue("The fade must not leave a line at row ${spike + 1}: increase=$increase", increase <= 0.015f)
+                val rows = (first..last).map { strengthAt(it) }
+                val diffs = rows.zipWithNext { a, b -> b - a }
+                val peak = diffs.indices.maxBy { diffs[it] }
+                val neighbours = listOfNotNull(
+                    diffs.getOrNull(peak - 2), diffs.getOrNull(peak - 1),
+                    diffs.getOrNull(peak + 1), diffs.getOrNull(peak + 2)
+                )
+                val baseline = neighbours.maxOrNull()?.coerceAtLeast(0f) ?: 0f
+                val increase = diffs[peak]
+                assertTrue(
+                    "The fade must not leave a line at row ${first + peak + 1}: increase=$increase, neighbours=$baseline",
+                    increase <= baseline * 2f + 0.012f
+                )
             }
             return listOf(-22, -8, -2, 0, 2, 8, 16, 24, 52).map { delta ->
                 strengthAt(((64 + delta) * density).roundToInt())
@@ -186,6 +199,8 @@ class TopBarRenderingTest {
             assertTrue("The tint should ease out without a jump across the edge: $profile",
                 profile.zipWithNext().all { (a, b) -> a + 0.01f >= b } &&
                     profile[2] - profile[4] < 0.10f)
+            assertTrue("The frost should stay solid behind the bar until its edge: $profile",
+                profile[1] >= profile[0] * 0.95f)
         }
 
         assertSeamless(profile("13-transition-light", dark = false))
