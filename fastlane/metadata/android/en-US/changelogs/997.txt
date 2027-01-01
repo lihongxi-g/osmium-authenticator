@@ -1,0 +1,1 @@
+Added Arabic translations with right-to-left layouts. Smoothed the top bar blur fade and fixed a thin line at the end of the fade.

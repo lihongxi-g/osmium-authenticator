@@ -37,7 +37,7 @@ The app itself fetches the Terms of Use and Privacy Policy from osmium.im when y
 - **Device-integrity detection (on-device, offline)** — a three-layer evidence chain plus hardware-backed Key Attestation (an embedded, pinned copy of Google's verifier) rates the device L0–L3 and lists every check in the in-app integrity report; no network, no telemetry. A root-manager app alone is treated as a hint, never as proof. When root is detected, the security features are forced on and five sensitive features (LAN transfer, WebDAV backup, auto backup, self-destruct setup, third-party import) are disabled until you lift the restriction in developer mode; a reminder appears when the app opens. Only matched signal names are logged — never secrets
 - **Developer mode (hidden; English / Simplified Chinese)** — unlock by tapping the About title seven times and passing verification. Adds the integrity report with a detailed inspection log, Keystore encryption status, lifting root restrictions, plaintext export/import, forced re-encryption of the local database, hiding Settings entries, and 4/5/7-digit codes; dangerous actions require verification, a disclaimer and a typed confirmation phrase
 - **Clock calibration** — manually compensate for device-clock drift
-- **10 languages** — English, 简体中文, 繁體中文, Español, 日本語, 한국어, Deutsch, Русский, Français, हिन्दी
+- **11 languages** — English, 简体中文, 繁體中文, Español, 日本語, 한국어, Deutsch, Русский, Français, हिन्दी, العربية
 - **Built-in manual** — available offline; the **Terms of Use and Privacy Policy** are fetched from osmium.im when you open them in About (a website link is shown when they can't be fetched)
 
 ## ⚠ Steam Guard — read this first
@@ -50,15 +50,15 @@ The live test page at **https://otp.osmium.im** supports TOTP, HOTP and Steam Gu
 
 ## Download
 
-Latest stable release: **Osmium v2.7.0.6** (`versionCode 988`, one universal APK carrying arm64-v8a, armeabi-v7a, x86 and x86_64 — there is no ABI to pick):
+Latest stable release: **Osmium v2.7.0.7** (`versionCode 997`, one universal APK carrying arm64-v8a, armeabi-v7a, x86 and x86_64 — there is no ABI to pick):
 
 | File | Architectures | Download |
 |---|---|---|
-| `osmium-2.7.0.6.apk` | arm64-v8a, armeabi-v7a, x86, x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.6/osmium-2.7.0.6.apk) |
+| `osmium-2.7.0.7.apk` | arm64-v8a, armeabi-v7a, x86, x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.7/osmium-2.7.0.7.apk) |
 
 Signing certificate SHA-256 fingerprint: `B65BB0131CAA22C45D99EA4E2C3E99B3980EAE0DC5647190F41A2878E6D88412`.
 
-Verify the APK with `SHA256SUMS.txt` on the [GitHub Release page](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.6). See the [release notes](release-notes-v2.7.0.6.md) for changes.
+Verify the APK with `SHA256SUMS.txt` on the [GitHub Release page](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.7). See the [release notes](release-notes-v2.7.0.7.md) for changes.
 
 ### F-Droid
 

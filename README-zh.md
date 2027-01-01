@@ -37,7 +37,7 @@ Osmium 是一款隐私优先的 Android TOTP/HOTP 验证器。本项目基于 GN
 - **设备完整性检测（纯离线）**——三层证据链 + 硬件级 Key Attestation 证明（内嵌 Google 官方验证器），以 L0–L3 分级呈现，报告页逐项列出全部检查与证据；不联网、不上报。只装有 Root 管理器应用时按「提示」处理，不会判定 Root。检测到 Root 后，安全功能强制开启，局域网快捷传输、WebDAV 备份、自动备份、自毁模式设置、从第三方验证器导入五项敏感功能停用，打开应用时会提醒；可在开发者模式中解除限制。日志仅记录命中的信号名称，绝不记录密钥内容
 - **开发者模式（默认隐藏；英文 / 简体中文）**——在「关于」页连点标题 7 次并通过身份验证后开启。提供设备完整性检测报告与详细检测日志、KeyStore 加密状态、解除 Root 安全限制、明文导出 / 明文导入、强制重新加密数据库、隐藏设置项、支持 4/5/7 位验证码；危险操作需身份验证 + 免责声明 + 逐字确认短语
 - **时钟校准**——设备时间漂移时手动补偿 TOTP 时钟
-- **10 种语言**——English、简体中文、繁體中文、Español、日本語、한국어、Deutsch、Русский、Français、हिन्दी
+- **11 种语言**——English、简体中文、繁體中文、Español、日本語、한국어、Deutsch、Русский、Français、हिन्दी、العربية
 - **内置使用手册**（离线可用）；**用户协议与隐私政策**在你在「关于」里打开时才从官网获取最新版（获取失败时给出官网链接）
 
 ## ⚠ Steam Guard 使用前必读
@@ -50,15 +50,15 @@ Osmium 是一款隐私优先的 Android TOTP/HOTP 验证器。本项目基于 GN
 
 ## 下载
 
-最新正式版：**Osmium v2.7.0.6**（versionCode 988，一个通用包，内含 arm64-v8a、armeabi-v7a、x86 与 x86_64，不用再挑架构）：
+最新正式版：**Osmium v2.7.0.7**（versionCode 997，一个通用包，内含 arm64-v8a、armeabi-v7a、x86 与 x86_64，不用再挑架构）：
 
 | 文件 | 架构 | 下载 |
 |---|---|---|
-| `osmium-2.7.0.6.apk` | arm64-v8a、armeabi-v7a、x86、x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.6/osmium-2.7.0.6.apk) |
+| `osmium-2.7.0.7.apk` | arm64-v8a、armeabi-v7a、x86、x86_64 | [GitHub](https://github.com/lihongxi-g/osmium-authenticator/releases/download/v2.7.0.7/osmium-2.7.0.7.apk) |
 
 签名证书 SHA-256 指纹：`B65BB0131CAA22C45D99EA4E2C3E99B3980EAE0DC5647190F41A2878E6D88412`。
 
-可用 [GitHub 发布页](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.6)的 `SHA256SUMS.txt` 校验 APK；本版改动见[发布说明](release-notes-v2.7.0.6.md)。
+可用 [GitHub 发布页](https://github.com/lihongxi-g/osmium-authenticator/releases/tag/v2.7.0.7)的 `SHA256SUMS.txt` 校验 APK；本版改动见[发布说明](release-notes-v2.7.0.7.md)。
 
 ### F-Droid
 
