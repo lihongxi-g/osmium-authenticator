@@ -133,15 +133,7 @@ jobs:
           # Keep hardware-accelerated OpenGL rendering, but avoid flaky Vulkan emulation.
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           # Leave the isolated debug app installed until its synthetic frames are pulled.
-          script: >-
-            bash -euo pipefail -c '
-            mkdir -p render-frames;
-            adb install -t app/build/outputs/apk/debug/app-debug.apk;
-            adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk;
-            adb shell am instrument -w -r -e class com.safekey.authenticator.ui.components.TopBarRenderingTest
-            com.safekey.authenticator.test/androidx.test.runner.AndroidJUnitRunner | tee render-frames/instrumentation.txt;
-            adb pull /sdcard/Android/data/com.safekey.authenticator/files/top-bar/. render-frames;
-            grep -Eq "^OK \([1-9][0-9]* tests?\)[[:space:]]*$" render-frames/instrumentation.txt'
+          script: bash scripts/run_top_bar_instrumentation.sh
       - name: Keep captured frames and test results
         if: always()
         uses: actions/upload-artifact@v4
