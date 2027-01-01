@@ -4,13 +4,8 @@ import android.content.Context
 
 /**
  * Texts for the LAN transfer security UI (risk notices, 24h block list).
- *
- * These strings live here instead of res/values-* on purpose: the feature is
- * new and its wording is still moving, so it follows the same English /
- * Simplified Chinese scheme the developer-only screens already use — other
- * locales fall back to English instead of showing a half-translated dialog.
- * Everything else on the transfer screen still comes from the translated
- * resources.
+ * This table covers Chinese, Arabic and English (fallback). Other text on
+ * the transfer screen still comes from the translated resources.
  */
 class LanStrings private constructor(
     val riskTitle: String,
@@ -50,8 +45,54 @@ class LanStrings private constructor(
 
         fun forContext(context: Context): LanStrings {
             val language = context.resources.configuration.locales[0].language
-            return if (language == "zh") chinese() else english()
+            return when (language) {
+                "ar" -> arabic()
+                "zh" -> chinese()
+                else -> english()
+            }
         }
+
+        private fun arabic() = LanStrings(
+            riskTitle = "مخاطر الشبكة المحلية",
+            riskLocalHeader = "رصد هذا الجهاز:",
+            riskPeerHeader = "رصد الجهاز الآخر:",
+            riskNone = "لم تُرصد مخاطر على هذه الشبكة.",
+            riskContinue = "المتابعة على أي حال",
+            blockAction = "حظر هذا الجهاز لمدة 24 ساعة",
+            blockDone = "تم حظر الجهاز لمدة 24 ساعة",
+            blockedByMe = "حظرتَ هذا الجهاز (24 ساعة)",
+            blockedByPeer = "حظرك الجهاز الآخر، ولا يمكن متابعة النقل",
+            unblockAction = "إلغاء الحظر",
+            unblocked = "تم إلغاء الحظر",
+            blockedTapHint = "اضغط لمراجعة هذا الحظر",
+            sendCodeHint = "أدخل رمز الاقتران من 12 خانة كما يظهر على جهاز الاستقبال",
+            receiveCodeHint = "اعرض هذا الرمز على الجهاز المرسِل",
+            verifying = "جارٍ التحقق…",
+            cancelled = "أُلغي النقل ولم يُرسل أي حساب.",
+            updateBoth = "حدّث Osmium على الجهازين قبل النقل.",
+            waitingSender = "في انتظار اتصال الجهاز المرسِل…",
+            scanUnavailableNote = "لا يتيح النظام قراءة جدول أجهزة الشبكة المحلية، لذا لا يمكن فحص مخاطر اعتراض الاتصال. يظل النقل محميًا برمز الاقتران.",
+            idleStopped = "توقف انتظار الاتصال لعدم استخدام الشاشة. لم يعد الرمز صالحًا. اعرض رمزًا جديدًا للمتابعة.",
+            pairingQrHint = "امسح هذا الرمز بالجهاز المرسِل",
+            scanQrPair = "مسح رمز QR للاقتران",
+            scanQrInstruction = "وجّه الكاميرا نحو رمز QR الذي يعرضه جهاز الاستقبال",
+            scanQrInvalid = "هذا ليس رمز اقتران من Osmium",
+            scanQrPaired = "تم العثور على جهاز الاستقبال",
+            scanQrCancel = "إلغاء المسح",
+            targetNotLocal = "العنوان خارج شبكتك المحلية، ولم تُرسل أي بيانات.",
+            riskCodes = mapOf(
+                "wifi_open" to "شبكة Wi-Fi مفتوحة. يمكن لأي شخص قريب قراءة بيانات الاتصال.",
+                "wifi_wep" to "تستخدم شبكة Wi-Fi تشفير WEP غير الآمن.",
+                "wifi_enterprise" to "هذه شبكة Wi-Fi تابعة لمؤسسة، ويمكن لمسؤول الشبكة فحص حركة البيانات.",
+                "http_proxy" to "ضُبط خادم وكيل HTTP لهذه الشبكة وقد يُعاد توجيه حركة البيانات.",
+                "vpn_active" to "هناك اتصال VPN نشط، وقد يختلف المسار الفعلي للاتصال عن المسار المحلي الظاهر.",
+                "crowded_lan" to "يشارك عدد كبير من الأجهزة في هذه الشبكة.",
+                "gateway_changed" to "تغيّر عنوان البوابة أثناء هذه الجلسة، وقد يشير ذلك إلى اعتراض الاتصال.",
+                "gateway_virtual" to "يبدو أن البوابة جهاز افتراضي أو نقطة اتصال تُعيد تمرير البيانات.",
+                "arp_mac_conflict" to "يعلن عنوان عتاد واحد أنه يملك عناوين IP متعددة (تعارض ARP).",
+                "arp_ip_conflict" to "تستجيب عدة عناوين عتاد لعنوان IP واحد (انتحال ARP محتمل)."
+            )
+        )
 
         private fun english() = LanStrings(
             riskTitle = "Local network risk",

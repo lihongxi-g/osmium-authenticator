@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -215,6 +216,7 @@ private fun CodeDisplay(
             text = code,
             style = MaterialTheme.typography.headlineSmall.copy(
                 fontFamily = monospaceFamily,
+                textDirection = TextDirection.Ltr,
                 letterSpacing = 2.sp * LocalFontScale.current
             ),
             maxLines = 1,
@@ -223,7 +225,11 @@ private fun CodeDisplay(
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = if (remainingSeconds > 0) "${remainingSeconds}s" else "HOTP",
+                text = if (remainingSeconds > 0) {
+                    stringResource(R.string.seconds_remaining, remainingSeconds)
+                } else {
+                    "HOTP"
+                },
                 style = MaterialTheme.typography.labelMedium,
                 color = if (expiring) MaterialTheme.colorScheme.error
                 else MaterialTheme.colorScheme.onSurfaceVariant

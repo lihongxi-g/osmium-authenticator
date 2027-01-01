@@ -841,4 +841,7 @@
     <string name="secure_migration_selected">已選取 %1$d 項</string>
     <string name="secure_migration_copy_password">複製密碼</string>
     <string name="secure_migration_copied">已複製</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">返回</string>
+    <string name="font_arabic_system_note">阿拉伯語介面使用系統字型，確保字母正確連寫和顯示。</string>
 </resources>

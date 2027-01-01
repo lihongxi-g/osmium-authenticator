@@ -5,11 +5,8 @@ import com.safekey.authenticator.data.LanguagePrefs
 import java.util.Locale
 
 /**
- * Fixed two-language (English + Simplified Chinese) string table for the
- * developer-mode UI. Deliberately outside the localized resource system:
- * developer mode is only ever shown in English or Simplified Chinese —
- * every other app language (Traditional Chinese included) falls back to
- * English.
+ * Developer-mode copy in English, Simplified Chinese and Arabic. Other
+ * app languages (including Traditional Chinese) use the English fallback.
  */
 data class DevStrings(
     val sectionTitle: String,
@@ -108,13 +105,14 @@ data class DevStrings(
 ) {
     companion object {
         fun forContext(context: Context): DevStrings {
-            val tag = LanguagePrefs.get(context) ?: Locale.getDefault().toLanguageTag()
+            val tag = LanguagePrefs.get(context)
+                ?: (context.resources.configuration.locales[0] ?: Locale.getDefault()).toLanguageTag()
             return forLanguageTag(tag)
         }
 
-        /** Simplified Chinese only; everything else (zh-Hant included) is English. */
         fun forLanguageTag(tag: String): DevStrings {
             val t = tag.lowercase()
+            if (t == "ar" || t.startsWith("ar-")) return AR
             val simplifiedChinese = t.startsWith("zh") &&
                 !t.contains("hant") && !t.contains("tw") &&
                 !t.contains("hk") && !t.contains("mo")
@@ -214,6 +212,98 @@ data class DevStrings(
             reencryptDonePrefix = "Re-encrypted fields: ",
             reencryptFailed = "Re-encryption failed — nothing was changed",
             reencryptRunning = "Re-encrypting…"
+        )
+
+        private val AR = DevStrings(
+            sectionTitle = "وضع المطوّر",
+            entryDesc = "أدوات متقدمة تتطلب تأكيدًا متكررًا قبل الإجراءات الخطرة",
+            rootStatusLabel = "حالة صلاحيات الجذر",
+            rootStatusDetected = "رُصدت صلاحيات الجذر",
+            rootStatusClean = "لم تُرصد",
+            rootStatusUnknown = "غير معروفة",
+            lastChecked = "آخر فحص: \u2068%s\u2069",
+            scanning = "جارٍ الفحص…",
+            restrictionActive = "قيود الأمان المرتبطة بصلاحيات الجذر مفعّلة",
+            restrictionLifted = "رُفعت قيود الأمان المرتبطة بصلاحيات الجذر",
+            runRootCheck = "فحص صلاحيات الجذر",
+            runRootCheckDesc = "عرض جميع المؤشرات وقيمها الأصلية",
+            keystoreStatus = "حالة التشفير بمخزن المفاتيح",
+            keystoreStatusDesc = "الحماية بالعتاد ومعلومات المفتاح وحالة قاعدة البيانات",
+            disableRootSecurity = "رفع قيود الأمان لصلاحيات الجذر",
+            disableRootSecurityDesc = "إلغاء فرض ميزات الأمان وإتاحة الميزات المحظورة",
+            plaintextExport = "التصدير دون تشفير",
+            plaintextExportDesc = "ستصبح جميع عمليات التصدير دون تشفير، وهذا ينطوي على مخاطر",
+            reencrypt = "إعادة تشفير قاعدة البيانات",
+            reencryptDesc = "فك تشفير كل حقل محفوظ وإعادة تشفيره باستخدام متجه تهيئة جديد (IV)",
+            hideFeatures = "إخفاء عناصر من الإعدادات",
+            hideFeaturesDesc = "إخفاء العناصر المحددة من شاشة الإعدادات",
+            detailedLogging = "سجل مفصّل للفحص",
+            detailedLoggingDesc = "كتابة تفاصيل فحص سلامة الجهاز في سجل التطبيق (متوقف افتراضيًا)",
+            ignoreMemoryLimit = "تجاهل حدود الذاكرة",
+            ignoreMemoryLimitDesc = "إتاحة مستويات النسخ الاحتياطي باستخدام Argon2 بغض النظر عن ذاكرة الهاتف",
+            ignoreMemoryLimitDisclaimer = "يحجز Argon2id مقدار 64 أو 128 ميغابايت من الذاكرة عند كتابة نسخة احتياطية أو فتحها. " +
+                "قد يتيح إلغاء فحص الذاكرة اختيار مستوى لا يستطيع هذا الهاتف تشغيله؛ وقد يتوقف التطبيق عن الاستجابة أو يغلقه النظام بسبب نفاد الذاكرة. " +
+                "عندئذ قد يتعذّر فتح النسخة على هذا الهاتف. استخدم هذا الخيار فقط لنسخة ستفتحها على جهاز أقوى، ولا تستخدمه للنسخ التي تعتمد عليها هنا.",
+            exitDevMode = "إيقاف وضع المطوّر",
+            exitDevModeDesc = "يعيد أيضًا ضبط الخيارات التي تنطوي على مخاطر",
+            previewUpdate = "معاينة نافذة التحديث",
+            previewUpdateDesc = "عرض ملاحظات أحدث إصدار على GitHub",
+            previewUpdateFailed = "تعذّر جلب أحدث إصدار",
+            on = "مفعّل",
+            off = "متوقف",
+            confirm = "تأكيد",
+            cancel = "إلغاء",
+            close = "إغلاق",
+            continueLabel = "متابعة",
+            enable = "تفعيل",
+            copy = "نسخ",
+            copied = "تم النسخ",
+            verifyTitle = "التحقق من هويتك",
+            disclaimerTitle = "تنبيه بشأن المخاطر",
+            disclaimerBody = "تُضعف هذه الميزات حماية التطبيق أو تكشف مفاتيحك السرية. " +
+                "لا تفعّلها إلا إذا كنت تفهم العواقب وتقبل المخاطر. " +
+                "قد يتيح رفع القيود أو التصدير دون تشفير لتطبيقات أخرى قراءة حساباتك. " +
+                "لا يتحمل Osmium أو مطوّره المسؤولية عن أي خسارة تنتج عن استخدام وضع المطوّر.",
+            disclaimerAccept = "قرأت التنبيه وأقبل المخاطر",
+            phraseTitle = "الكتابة للتأكيد",
+            phraseInstruction = "اكتب العبارة أدناه كما هي:",
+            phraseMismatch = "العبارة غير مطابقة. أعد المحاولة.",
+            phraseDisableRootSecurity = "ارفع القيود",
+            phrasePlaintextExport = "تصدير دون تشفير",
+            phraseReencrypt = "أعد التشفير الآن",
+            reportTitle = "تقرير فحص صلاحيات الجذر",
+            reportHint = "القيم الأصلية للمؤشرات لأغراض التشخيص. لا تتضمن مفاتيح سرية.",
+            reportEmpty = "لا يوجد تقرير بعد. شغّل الفحص أولًا.",
+            tierStrong = "قوي",
+            tierInfo = "معلومة",
+            hitLabel = "رُصد",
+            missLabel = "لم يُرصد",
+            ksAlias = "الاسم المستعار للمفتاح",
+            ksPresent = "موجود",
+            ksMissing = "غير موجود",
+            ksSecurityLevel = "مستوى الأمان",
+            ksSelfTest = "اختبار التشفير وفكّه",
+            ksOk = "نجح",
+            ksFail = "فشل",
+            ksDbFields = "حقول قاعدة البيانات المشفّرة",
+            ksAllEncrypted = "جميع الحقول المشفّرة سليمة",
+            ksIssuesFound = "رُصدت مشاكل",
+            plainExportWarningTitle = "التصدير دون تشفير",
+            plainExportWarningBody = "سيحتوي الملف المصدّر على جميع مفاتيحك السرية دون تشفير. " +
+                "يمكن لأي شخص يحصل عليه قراءة جميع الحسابات. احفظه بعناية واحذفه فور انتهاء استخدامه.",
+            plainExportAccept = "فهمت، صدّر دون تشفير",
+            plainExportToast = "تم التصدير دون تشفير",
+            plainImportLabel = "نسخة احتياطية غير مشفّرة (بلا كلمة مرور)",
+            plainImportHint = "استورد ملفًا صُدّر دون تشفير في وضع المطوّر. لا حاجة إلى كلمة مرور.",
+            plainImportError = "هذا ليس ملف نسخة احتياطية غير مشفّرة صالحًا. إذا كانت النسخة مشفّرة بكلمة مرور، فألغِ تحديد الخيار أعلاه وأدخل كلمة المرور.",
+            plainImportDetected = "يبدو أن النسخة غير مشفّرة. حدّد «نسخة احتياطية غير مشفّرة» أعلاه لاستيرادها.",
+            devEnabled = "تم تفعيل وضع المطوّر",
+            devDisabled = "تم إيقاف وضع المطوّر",
+            hideSaved = "تم الحفظ",
+            hideHint = "لن تظهر العناصر المحددة في الإعدادات. ألغِ تحديدها لإعادتها. يؤدي إخفاء فحص سلامة Android أيضًا إلى إيقاف الفحص التلقائي عند بدء التطبيق.",
+            reencryptDonePrefix = "عدد الحقول التي أُعيد تشفيرها: ",
+            reencryptFailed = "تعذّرت إعادة التشفير ولم يتغيّر شيء",
+            reencryptRunning = "جارٍ إعادة التشفير…"
         )
 
         private val ZH = DevStrings(

@@ -828,4 +828,7 @@
     <string name="secure_migration_selected">Selección: %1$d</string>
     <string name="secure_migration_copy_password">Copiar contraseña</string>
     <string name="secure_migration_copied">Copiada</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">Atrás</string>
+    <string name="font_arabic_system_note">La interfaz en árabe usa la fuente del sistema para que las letras se unan y se muestren correctamente.</string>
 </resources>

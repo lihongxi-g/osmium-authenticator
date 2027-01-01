@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
 import com.safekey.authenticator.ui.theme.LocalTopBarBlurRadiusDp
@@ -105,14 +106,15 @@ fun Scaffold(
         }.map { it.measure(loose) }
         val topBarHeight = topBarPlaceables.maxOfOrNull { it.height } ?: 0
 
+        val rtl = layoutDirection == LayoutDirection.Rtl
         val insetLeft = systemBars.getLeft(density, layoutDirection)
         val insetRight = systemBars.getRight(density, layoutDirection)
         val insetBottom = systemBars.getBottom(density)
         val padding = with(density) {
             PaddingValues(
-                start = insetLeft.toDp(),
+                start = (if (rtl) insetRight else insetLeft).toDp(),
                 top = topBarHeight.toDp(),
-                end = insetRight.toDp(),
+                end = (if (rtl) insetLeft else insetRight).toDp(),
                 bottom = insetBottom.toDp()
             )
         }
@@ -180,9 +182,10 @@ internal fun TopBarBlurPreview(
         val sample = Modifier.matchParentSize()
         Canvas(if (source != null) sample.topBarBackdropSource(source, scheme.background) else sample) {
             val splitY = size.height * 0.30f
-            val splitX = size.width * 0.64f
+            val accentWidth = size.width * 0.36f
+            val accentStart = if (layoutDirection == LayoutDirection.Rtl) 0f else size.width - accentWidth
             drawRect(scheme.primaryContainer, Offset(0f, splitY), Size(size.width, size.height - splitY))
-            drawRect(scheme.primary, Offset(splitX, 0f), Size(size.width - splitX, size.height))
+            drawRect(scheme.primary, Offset(accentStart, 0f), Size(accentWidth, size.height))
         }
         if (source != null) {
             TopBarBackdrop(

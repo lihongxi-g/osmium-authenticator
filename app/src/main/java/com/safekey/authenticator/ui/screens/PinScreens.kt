@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,9 +28,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -112,38 +115,41 @@ fun PinPadScreen(
 
         // Number pad 3x4
         val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del")
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            keys.chunked(3).forEach { rowKeys ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    rowKeys.forEach { key ->
-                        when (key) {
-                            "" -> Spacer(Modifier.size(72.dp))
-                            "del" -> PinKey(
-                                label = "",
-                                icon = true,
-                                onClick = { if (!verifying) pin = pin.dropLast(1) }
-                            )
-                            else -> PinKey(
-                                label = key,
-                                icon = false,
-                                onClick = {
-                                    if (!verifying && pin.length < PIN_LENGTH) {
-                                        pin += key
-                                        if (pin.length == PIN_LENGTH) {
-                                            val entered = pin
-                                            pin = ""
-                                            verifying = true
-                                            scope.launch {
-                                                try {
-                                                    onPinEntered(entered)
-                                                } finally {
-                                                    verifying = false
+        // PIN digits keep their conventional keypad order in every language.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                keys.chunked(3).forEach { rowKeys ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowKeys.forEach { key ->
+                            when (key) {
+                                "" -> Spacer(Modifier.size(72.dp))
+                                "del" -> PinKey(
+                                    label = "",
+                                    icon = true,
+                                    onClick = { if (!verifying) pin = pin.dropLast(1) }
+                                )
+                                else -> PinKey(
+                                    label = key,
+                                    icon = false,
+                                    onClick = {
+                                        if (!verifying && pin.length < PIN_LENGTH) {
+                                            pin += key
+                                            if (pin.length == PIN_LENGTH) {
+                                                val entered = pin
+                                                pin = ""
+                                                verifying = true
+                                                scope.launch {
+                                                    try {
+                                                        onPinEntered(entered)
+                                                    } finally {
+                                                        verifying = false
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
-                            )
+                                )
+                            }
                         }
                     }
                 }

@@ -843,4 +843,7 @@
     <string name="secure_migration_selected">已选 %1$d 项</string>
     <string name="secure_migration_copy_password">复制口令</string>
     <string name="secure_migration_copied">已复制</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">返回</string>
+    <string name="font_arabic_system_note">阿拉伯语界面使用系统字体，确保字母正确连写和显示。</string>
 </resources>

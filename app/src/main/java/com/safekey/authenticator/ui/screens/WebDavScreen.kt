@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.MainViewModel
@@ -338,6 +339,7 @@ fun WebDavScreen(
                     value = url,
                     onValueChange = { url = it; urlError = false },
                     label = { Text(stringResource(R.string.webdav_url_label)) },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                     placeholder = { Text(stringResource(R.string.webdav_url_hint)) },
                     singleLine = true,
                     isError = urlError,

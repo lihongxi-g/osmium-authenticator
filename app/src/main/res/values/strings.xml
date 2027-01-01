@@ -845,4 +845,7 @@
     <string name="secure_migration_selected">Selected: %1$d</string>
     <string name="secure_migration_copy_password">Copy password</string>
     <string name="secure_migration_copied">Copied</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">Back</string>
+    <string name="font_arabic_system_note">Arabic uses the system font so letters join and display correctly.</string>
 </resources>

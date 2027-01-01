@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -25,7 +27,7 @@ import kotlinx.coroutines.launch
  * itself.
  *
  * The caller gets a 0..1 progress (0 = stay put, 1 = the screen sits a full
- * width to the right) and draws both the screen being dragged away and the one
+ * width toward the trailing edge) and draws both the screen being dragged away and the one
  * it returns to. That two-layer drawing is what a predictive preview needs: a
  * single translated screen only reveals empty background.
  *
@@ -50,6 +52,7 @@ fun SwipeBackContainer(
         return
     }
 
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val progress = remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
     var settling by remember { mutableStateOf(false) }
@@ -97,7 +100,7 @@ fun SwipeBackContainer(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .pointerInput(canGoBack) {
+            .pointerInput(canGoBack, rtl) {
                 if (!canGoBack) return@pointerInput
                 val edgePx = 40f * density
                 val widthPx = size.width.toFloat()
@@ -105,13 +108,15 @@ fun SwipeBackContainer(
                 var active = false
                 detectHorizontalDragGestures(
                     onDragStart = { start ->
-                        active = !settling && start.x < edgePx
+                        val distanceFromStart = if (rtl) widthPx - start.x else start.x
+                        active = !settling && distanceFromStart < edgePx
                     },
                     onHorizontalDrag = { change, amount ->
                         if (active && !settling) {
                             change.consume()
+                            val advance = if (rtl) -amount else amount
                             progress.floatValue =
-                                (progress.floatValue + amount / widthPx).coerceIn(0f, 1f)
+                                (progress.floatValue + advance / widthPx).coerceIn(0f, 1f)
                         }
                     },
                     onDragEnd = {

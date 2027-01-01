@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.safekey.authenticator.backup.AutoBackupRunner
 import com.safekey.authenticator.backup.AutoBackupScheduler
 import com.safekey.authenticator.data.AppSettings
+import com.safekey.authenticator.data.LanguagePrefs
 import com.safekey.authenticator.data.WebDavServerConfig
 import com.safekey.authenticator.icons.IconMatcher
 import com.safekey.authenticator.icons.IconLimits
@@ -554,7 +555,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         // wrong PIN — count toward self-destruct threshold
         AppLog.d("pin WRONG")
-        _pinError.value = getApplication<Application>().getString(R.string.pin_wrong)
+        _pinError.value = localizedString(R.string.pin_wrong)
         viewModelScope.launch {
             val count = settings.value.pinFailCount + 1
             settingsRepo.setPinFailCount(count)
@@ -662,6 +663,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _toast = MutableStateFlow<String?>(null)
     val toast: StateFlow<String?> = _toast
+    private fun localizedString(id: Int, vararg args: Any): String {
+        val strings = LanguagePrefs.localizedContext(getApplication<Application>())
+        return if (args.isEmpty()) strings.getString(id) else strings.getString(id, *args)
+    }
+
     fun showToast(message: String) { _toast.value = message }
     fun clearToast() { _toast.value = null }
 
@@ -710,7 +716,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (settings.value.showIcons) {
                     withContext(Dispatchers.IO) { assignMatchedIcon(account) }
                 }
-                showToast(getApplication<Application>().getString(R.string.account_added))
+                showToast(localizedString(R.string.account_added))
             } catch (e: Exception) {
                 showToast(e.message ?: "Error")
             }
@@ -722,7 +728,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val account = repo.getById(accountId) ?: return@launch
             try {
                 repo.update(account, issuer, label, secret, algorithm, digits, period, tagIds, counter)
-                showToast(getApplication<Application>().getString(R.string.account_updated))
+                showToast(localizedString(R.string.account_updated))
             } catch (e: Exception) {
                 showToast(e.message ?: "Error")
             }
@@ -732,7 +738,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteAccount(account: Account) {
         viewModelScope.launch {
             repo.delete(account)
-            showToast(getApplication<Application>().getString(R.string.deleted))
+            showToast(localizedString(R.string.deleted))
         }
     }
 
@@ -761,12 +767,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val dir = java.io.File(application.cacheDir, "icon-pack-import")
                     if (!dir.isDirectory && !dir.mkdirs()) {
-                        throw IconPackException(application.getString(R.string.icon_pack_invalid))
+                        throw IconPackException(localizedString(R.string.icon_pack_invalid))
                     }
                     val tempFile = java.io.File(dir, "pack-${System.currentTimeMillis()}.zip")
                     temp = tempFile
                     val stream = application.contentResolver.openInputStream(uri)
-                        ?: throw IconPackException(application.getString(R.string.icon_pack_invalid))
+                        ?: throw IconPackException(localizedString(R.string.icon_pack_invalid))
                     stream.use { input ->
                         tempFile.outputStream().use { output ->
                             val buffer = ByteArray(64 * 1024)
@@ -777,7 +783,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 total += read
                                 if (total > MAX_ICON_PACK_IMPORT_BYTES) {
                                     throw IconPackException(
-                                        application.getString(R.string.icon_pack_too_large)
+                                        localizedString(R.string.icon_pack_too_large)
                                     )
                                 }
                                 output.write(buffer, 0, read)
@@ -787,9 +793,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     iconPackStore.install(temp)
                     null
                 } catch (e: OutOfMemoryError) {
-                    application.getString(R.string.icon_pack_too_large)
+                    localizedString(R.string.icon_pack_too_large)
                 } catch (e: Exception) {
-                    e.message ?: application.getString(R.string.icon_pack_invalid)
+                    e.message ?: localizedString(R.string.icon_pack_invalid)
                 } finally {
                     temp?.delete()
                 }
@@ -819,10 +825,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val stored = withContext(Dispatchers.IO) { loadStoredIcon(icon) }
             if (stored == null) {
-                showToast(getApplication<Application>().getString(R.string.icon_pack_invalid))
+                showToast(localizedString(R.string.icon_pack_invalid))
             } else {
                 repo.setIcon(accountId, stored.bytes, stored.mime)
-                showToast(getApplication<Application>().getString(R.string.icon_changed))
+                showToast(localizedString(R.string.icon_changed))
             }
             onDone()
         }
@@ -852,11 +858,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (stored == null) {
-                showToast(application.getString(R.string.icon_custom_failed))
+                showToast(localizedString(R.string.icon_custom_failed))
                 onDone(false)
             } else {
                 repo.setIcon(accountId, stored.bytes, stored.mime)
-                showToast(application.getString(R.string.icon_changed))
+                showToast(localizedString(R.string.icon_changed))
                 onDone(true)
             }
         }
@@ -869,7 +875,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun clearAccountIcon(accountId: String) {
         viewModelScope.launch {
             repo.setIcon(accountId, null, null)
-            showToast(getApplication<Application>().getString(R.string.icon_removed))
+            showToast(localizedString(R.string.icon_removed))
         }
     }
 
@@ -899,7 +905,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             showToast(
-                getApplication<Application>().getString(R.string.icon_auto_assigned, assigned)
+                localizedString(R.string.icon_auto_assigned, assigned)
             )
         }
     }

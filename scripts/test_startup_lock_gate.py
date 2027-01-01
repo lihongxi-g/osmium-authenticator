@@ -57,7 +57,12 @@ class StartupLockGateTest(unittest.TestCase):
     def test_literata_faces_are_preloaded_before_any_text_can_resolve_them(self):
         # The bundled faces use FontLoadingStrategy.Blocking; the UI must wait
         # for the background preload and draw nothing until it is done.
-        self.assertIn("if (!LanguagePrefs.isChinese(this)) LiterataFonts.preload(this)", ACTIVITY)
+        startup = ACTIVITY.split("override fun onCreate(", 1)[1].split("enableEdgeToEdge()", 1)[0]
+        self.assertRegex(
+            startup,
+            r"if \(!LanguagePrefs\.isChinese\(this\) && !LanguagePrefs\.isArabic\(this\)\) "
+            r"LiterataFonts\.preload\(this\)",
+        )
         self.assertIn("val literataReady by LiterataFonts.ready.collectAsState()", ACTIVITY)
         self.assertIn(
             "val literataPending = usesLiterata(effectiveFontFamily) && !literataReady",

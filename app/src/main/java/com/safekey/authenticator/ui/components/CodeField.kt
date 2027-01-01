@@ -67,9 +67,10 @@ object CodeField {
         return Resolved(grouped, offsetForDigits(grouped, caretDigits.coerceAtMost(kept.length)))
     }
 
-    /** Digits of [text] only, at most [maxDigits] of them. */
+    /** Decimal digits, normalised to ASCII for the code shown by the peer. */
     fun digits(text: String, maxDigits: Int = LanSession.PAIRING_CODE_DIGITS): String =
-        text.filter { it.isDigit() }.take(maxDigits)
+        text.asSequence().mapNotNull { it.digitToIntOrNull()?.digitToChar() }
+            .take(maxDigits).joinToString("")
 
     /** How many digits sit before [caret] inside [text]. */
     fun countDigitsBefore(text: String, caret: Int): Int =

@@ -828,4 +828,7 @@
     <string name="secure_migration_selected">चुने गए: %1$d</string>
     <string name="secure_migration_copy_password">पासवर्ड कॉपी करें</string>
     <string name="secure_migration_copied">कॉपी हो गया</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">वापस जाएँ</string>
+    <string name="font_arabic_system_note">अरबी इंटरफ़ेस सिस्टम फ़ॉन्ट का इस्तेमाल करता है, ताकि अक्षर सही ढंग से जुड़ें और दिखें।</string>
 </resources>

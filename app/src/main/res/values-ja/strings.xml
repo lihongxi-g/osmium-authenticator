@@ -828,4 +828,7 @@
     <string name="secure_migration_selected">選択済み：%1$d 件</string>
     <string name="secure_migration_copy_password">パスワードをコピー</string>
     <string name="secure_migration_copied">コピー済み</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">戻る</string>
+    <string name="font_arabic_system_note">アラビア語では、文字が正しく連結され表示されるようにシステムフォントを使用します。</string>
 </resources>

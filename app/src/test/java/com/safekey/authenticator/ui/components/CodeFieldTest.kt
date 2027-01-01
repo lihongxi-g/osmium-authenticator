@@ -139,6 +139,14 @@ class CodeFieldTest {
     }
 
     @Test
+    fun localizedArabicAndPersianDigitsKeepThePairingCodeOrder() {
+        val state = edit(CodeField.Resolved("", 0), "١٢٣٤ ۵۶۷۸ ٩٠١٢")
+        assertEquals("1234 5678 9012", state.text)
+        assertEquals(14, state.caret)
+        assertEquals("123456789012", CodeField.digits(state.text))
+    }
+
+    @Test
     fun digitsOnlyCapKeepsTheFieldReproducible() {
         assertEquals("123456789012", CodeField.digits("1-2 3_4/5.6(7)8,9 012", 12))
         assertEquals("", CodeField.digits("abc", 12))

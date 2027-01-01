@@ -1,7 +1,9 @@
 package com.safekey.authenticator.data
 
 import android.content.Context
+import android.content.res.Configuration
 import android.content.res.Resources
+import android.os.LocaleList
 import java.util.Locale
 
 /**
@@ -27,6 +29,18 @@ object LanguagePrefs {
         val lang = get(context) ?: return null
         return Locale.forLanguageTag(lang)
     }
+
+    /** Apply the app language to strings read outside the Activity (e.g. backups). */
+    fun localizedContext(context: Context, locale: Locale? = localeFor(context)): Context {
+        if (locale == null) return context
+        val configuration = context.resources.configuration
+        if (configuration.locales[0] == locale) return context
+        val override = Configuration(configuration).apply { setLocales(LocaleList(locale)) }
+        return context.createConfigurationContext(override)
+    }
+
+    fun isArabic(context: Context): Boolean =
+        context.resources.configuration.locales[0]?.language == "ar"
 
     /**
      * The device's own locale, independent of any in-app language choice.

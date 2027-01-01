@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -418,7 +419,8 @@ private fun SendTabContent(
                                         "${dev.host}:${dev.port}"
                                     },
                                     style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = FontFamily.Monospace
+                                        fontFamily = FontFamily.Monospace,
+                                        textDirection = if (block == null) TextDirection.Ltr else TextDirection.Unspecified
                                     ),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -453,6 +455,7 @@ private fun SendTabContent(
                 value = manualIp,
                 onValueChange = { manualIp = it.trim() },
                 label = { Text(stringResource(R.string.lan_ip_port_label)) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
                 placeholder = { Text(stringResource(R.string.lan_ip_port_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -472,6 +475,7 @@ private fun SendTabContent(
                 codeField = TextFieldValue(resolved.text, TextRange(resolved.caret))
             },
             label = { Text(stringResource(R.string.lan_pairing_code_label)) },
+            textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr),
             placeholder = { Text(stringResource(R.string.lan_pairing_code_label)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             singleLine = true,
@@ -856,6 +860,7 @@ private fun ReceiveTabContent(
                             text = LanSession.groupedCode(pairingCode),
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontFamily = FontFamily.Monospace,
+                                textDirection = TextDirection.Ltr,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 2.sp * LocalFontScale.current
                             ),
@@ -921,7 +926,8 @@ private fun ReceiveTabContent(
                         Text(
                             text = "$localIp:$port",
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontFamily = FontFamily.Monospace
+                                fontFamily = FontFamily.Monospace,
+                                textDirection = TextDirection.Ltr
                             ),
                             color = MaterialTheme.colorScheme.onSurface
                         )

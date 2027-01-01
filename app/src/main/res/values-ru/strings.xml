@@ -828,4 +828,7 @@
     <string name="secure_migration_selected">Выбрано: %1$d</string>
     <string name="secure_migration_copy_password">Копировать пароль</string>
     <string name="secure_migration_copied">Скопировано</string>
+    <string name="lang_ar">العربية</string>
+    <string name="navigate_back">Назад</string>
+    <string name="font_arabic_system_note">В арабском интерфейсе используется системный шрифт, чтобы буквы правильно соединялись и отображались.</string>
 </resources>

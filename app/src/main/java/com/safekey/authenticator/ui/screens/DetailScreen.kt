@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -193,6 +194,7 @@ fun DetailScreen(
                                 text = codeText,
                                 style = MaterialTheme.typography.headlineSmall.copy(
                                     fontFamily = monospaceFamily,
+                                    textDirection = TextDirection.Ltr,
                                     fontSize = size,
                                     letterSpacing = 4.sp * fontScale
                                 ),
@@ -299,7 +301,10 @@ fun DetailScreen(
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = account.secret,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monospaceFamily),
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontFamily = monospaceFamily,
+                                        textDirection = TextDirection.Ltr
+                                    ),
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis

@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -178,7 +179,7 @@ fun AboutScreen(
                     Icon(
                         imageVector = AppIcons.ArrowBack,
                         contentDescription = null,
-                        modifier = Modifier.size(16.dp),
+                        modifier = Modifier.size(16.dp).rotate(180f),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -393,7 +394,7 @@ private fun AboutLinkRow(label: String, onClick: () -> Unit) {
         Icon(
             imageVector = AppIcons.ArrowBack,
             contentDescription = null,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(16.dp).rotate(180f),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }

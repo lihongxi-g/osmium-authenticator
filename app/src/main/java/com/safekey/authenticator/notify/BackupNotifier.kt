@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import com.safekey.authenticator.MainActivity
 import com.safekey.authenticator.R
 import com.safekey.authenticator.backup.AutoBackupRunner
+import com.safekey.authenticator.data.LanguagePrefs
 import com.safekey.authenticator.security.AppLog
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -62,12 +63,13 @@ object BackupNotifier {
     /** Created on every app start: cheap, idempotent, survives channel edits. */
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val strings = LanguagePrefs.localizedContext(context)
         val success = NotificationChannel(
             CHANNEL_SUCCESS,
-            context.getString(R.string.notify_backup_success_title),
+            strings.getString(R.string.notify_backup_success_title),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = context.getString(R.string.notify_channel_success_desc)
+            description = strings.getString(R.string.notify_channel_success_desc)
             // Quiet but listed like a normal notification: no sound, no badge,
             // no lights, no vibration — a successful 03:00 backup must not wake
             // anyone, yet the user has to be able to find it in the shade.
@@ -78,10 +80,10 @@ object BackupNotifier {
         }
         val failure = NotificationChannel(
             CHANNEL_FAILURE,
-            context.getString(R.string.notify_backup_failed_title),
+            strings.getString(R.string.notify_backup_failed_title),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = context.getString(R.string.notify_channel_failure_desc)
+            description = strings.getString(R.string.notify_channel_failure_desc)
         }
         manager.createNotificationChannels(listOf(success, failure))
         // Do not leave two "backup finished" channels behind in system settings.
@@ -107,34 +109,36 @@ object BackupNotifier {
             return
         }
         ensureChannels(context)
+        val strings = LanguagePrefs.localizedContext(context)
 
         val success = outcome is AutoBackupRunner.Outcome.Success
         val channel = if (success) CHANNEL_SUCCESS else CHANNEL_FAILURE
         val title = if (success) {
-            context.getString(R.string.notify_backup_success_title)
+            strings.getString(R.string.notify_backup_success_title)
         } else if (outcome is AutoBackupRunner.Outcome.Skipped) {
-            context.getString(R.string.notify_backup_skipped_title)
+            strings.getString(R.string.notify_backup_skipped_title)
         } else {
-            context.getString(R.string.notify_backup_failed_title)
+            strings.getString(R.string.notify_backup_failed_title)
         }
         val text = when (outcome) {
             is AutoBackupRunner.Outcome.Success ->
                 if (outcome.serverUrl == null) {
-                    context.getString(R.string.auto_backup_saved_local, outcome.fileName)
+                    strings.getString(R.string.auto_backup_saved_local, outcome.fileName)
                 } else {
-                    context.getString(
+                    strings.getString(
                         R.string.auto_backup_saved_webdav, outcome.serverUrl, outcome.fileName
                     )
                 }
-            is AutoBackupRunner.Outcome.Skipped -> reasonText(context, outcome.reason)
+            is AutoBackupRunner.Outcome.Skipped -> reasonText(strings, outcome.reason)
             is AutoBackupRunner.Outcome.Failed -> outcome.reason
         }
-        val now = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val locale = strings.resources.configuration.locales[0] ?: Locale.getDefault()
+        val now = SimpleDateFormat("HH:mm", locale).format(Date())
 
         // Lock-screen variant: no version, no destination, no reason.
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_osmium)
-            .setContentTitle(context.getString(R.string.notify_backup_private))
+            .setContentTitle(strings.getString(R.string.notify_backup_private))
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()

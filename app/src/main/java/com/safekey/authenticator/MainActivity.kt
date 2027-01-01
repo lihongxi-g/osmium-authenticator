@@ -4,7 +4,6 @@ import android.app.KeyguardManager
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -66,10 +65,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.content.ContextCompat
 import kotlin.math.roundToInt
 import androidx.core.view.WindowCompat
@@ -178,27 +179,18 @@ class MainActivity : FragmentActivity() {
     // ------------------------------------------------------------ lifecycle
 
     override fun attachBaseContext(newBase: Context) {
-        val lang = LanguagePrefs.get(newBase)
-        if (lang != null) {
-            val locale = Locale.forLanguageTag(lang)
-            Locale.setDefault(locale)
-            val config = Configuration(newBase.resources.configuration)
-            config.setLocales(android.os.LocaleList(locale))
-            super.attachBaseContext(newBase.createConfigurationContext(config))
-        } else {
-            // Locale.setDefault is process-wide and outlives this Activity: after
-            // an explicit choice it must be put back when "follow system" is
-            // selected, or isChinese() would keep reading the old language.
-            Locale.setDefault(LanguagePrefs.systemLocale())
-            super.attachBaseContext(newBase)
-        }
+        val locale = LanguagePrefs.localeFor(newBase)
+        // Locale.setDefault outlives the Activity; reset it when returning to
+        // "follow system" so dates and other locale-aware formatting follow it.
+        Locale.setDefault(locale ?: LanguagePrefs.systemLocale())
+        super.attachBaseContext(LanguagePrefs.localizedContext(newBase, locale))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Warm the bundled Literata faces off the main thread before any frame
-        // can need them (see LiterataFonts). Chinese UI never applies them.
-        if (!LanguagePrefs.isChinese(this)) LiterataFonts.preload(this)
+        // can need them (see LiterataFonts). Chinese and Arabic use the system face.
+        if (!LanguagePrefs.isChinese(this) && !LanguagePrefs.isArabic(this)) LiterataFonts.preload(this)
         // Anti-repackaging: flag a re-signed APK. The notice blocks the UI
         // until the user acknowledges it — never a silent continue.
         tampered = IntegrityCheck.isTampered(this)
@@ -239,12 +231,14 @@ class MainActivity : FragmentActivity() {
             val gate by vm.appGate.collectAsState()
             val destroyed by vm.destroyed.collectAsState()
             val context = LocalContext.current
-            // None of the bundled faces has Chinese glyphs, so a Chinese UI
-            // always renders with the system font — even if a third-party face
-            // was chosen while the app was in another language.
+            // Literata has no Chinese or Arabic glyphs. For Arabic, use the
+            // system face without overwriting the font saved for other locales.
             val chineseUi = LanguagePrefs.isChinese(context)
-            val effectiveFontFamily =
-                if (chineseUi) AppSettings.FONT_FAMILY_SYSTEM else settings.fontFamily
+            val effectiveFontFamily = if (chineseUi || LanguagePrefs.isArabic(context)) {
+                AppSettings.FONT_FAMILY_SYSTEM
+            } else {
+                settings.fontFamily
+            }
             // The bundled Literata faces are resolved on a background thread
             // (see LiterataFonts). Until that finishes, render nothing rather
             // than let a Text parse a 0.5-0.95 MB TTF on the main thread in the
@@ -1332,6 +1326,9 @@ private fun IntegrityNoticeDialog(
     ) {
         val context = LocalContext.current
         val direction = vm.nav.direction
+        // slideInHorizontally/slideOutHorizontally take physical offsets;
+        // the Modifier.offset used for the back gesture is already relative.
+        val forwardSign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
         val current = vm.nav.current
         val rootRestricted by vm.rootRestricted.collectAsState()
         val settings by vm.settings.collectAsState()
@@ -1374,7 +1371,7 @@ private fun IntegrityNoticeDialog(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .offset {
-                                    // Comes in from a third of a screen to the left,
+                                    // Comes in from a third of a screen toward start,
                                     // the same fraction the push animation slides.
                                     IntOffset(
                                         ((progress.value - 1f) * widthPx / 3f).roundToInt(),
@@ -1409,12 +1406,10 @@ private fun IntegrityNoticeDialog(
                                     // place; animating here would snap them back
                                     // to the start position first.
                                     EnterTransition.None togetherWith ExitTransition.None
-                                } else if (direction > 0) {
-                                    (slideInHorizontally(tween(280)) { it / 3 } + fadeIn(tween(220))) togetherWith
-                                        (slideOutHorizontally(tween(260)) { -it / 5 } + fadeOut(tween(200)))
                                 } else {
-                                    (slideInHorizontally(tween(280)) { -it / 3 } + fadeIn(tween(220))) togetherWith
-                                        (slideOutHorizontally(tween(260)) { it / 5 } + fadeOut(tween(200)))
+                                    val slideSign = if (direction > 0) forwardSign else -forwardSign
+                                    (slideInHorizontally(tween(280)) { slideSign * (it / 3) } + fadeIn(tween(220))) togetherWith
+                                        (slideOutHorizontally(tween(260)) { -slideSign * (it / 5) } + fadeOut(tween(200)))
                                 }
                             },
                             label = "nav"
@@ -1668,7 +1663,9 @@ private fun IntegrityNoticeDialog(
                     // renders the system family; the effect above reverts the
                     // stored choice after the recreation. Writing it here as
                     // well would only make the old screen flip typeface once.
-                    if (!LanguagePrefs.resolvesToChinese(this@MainActivity, lang)) {
+                    val targetLanguage = lang?.let { Locale.forLanguageTag(it).language }
+                        ?: LanguagePrefs.systemLocale().language
+                    if (!LanguagePrefs.resolvesToChinese(this@MainActivity, lang) && targetLanguage != "ar") {
                         // The recreated Activity can show the font page's
                         // Literata previews soon; warm those faces off the main
                         // thread while the recreation is under way.

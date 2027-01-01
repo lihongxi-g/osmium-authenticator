@@ -1,6 +1,7 @@
 package com.safekey.authenticator.ui.components
 
 import android.graphics.Bitmap
+import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -29,21 +31,40 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
+import com.safekey.authenticator.R
 import com.safekey.authenticator.data.AppSettings
+import com.safekey.authenticator.data.LanguagePrefs
+import com.safekey.authenticator.ui.dev.DevStrings
+import com.safekey.authenticator.ui.screens.LanStrings
+import com.safekey.authenticator.ui.screens.LanguageSettingsScreen
+import com.safekey.authenticator.ui.screens.PinPadScreen
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
 import com.safekey.authenticator.ui.theme.LocalTopBarBlurRadiusDp
 import com.safekey.authenticator.ui.theme.SafeKeyTheme
 import java.io.File
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.junit.Assert.assertEquals
@@ -262,6 +283,79 @@ class TopBarRenderingTest {
         compose.runOnIdle { enabled.value = false }
         val off = captureEdge("12-preview-off")
         assertTrue("Preview bar should hide the sample when disabled: $off", off <= 2)
+    }
+
+    @Test
+    fun arabicLanguageChoiceAndBackButtonWorkAt320dpWithLargeText() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val localized = LanguagePrefs.localizedContext(context, Locale.forLanguageTag("ar-EG"))
+        assertEquals(View.LAYOUT_DIRECTION_RTL, localized.resources.configuration.layoutDirection)
+        assertEquals("الحسابات", localized.getString(R.string.accounts_title))
+        assertEquals("وضع المطوّر", DevStrings.forLanguageTag("ar-EG").sectionTitle)
+        assertEquals("مخاطر الشبكة المحلية", LanStrings.forContext(localized).riskTitle)
+        var chosen: String? = null
+        var wentBack = false
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalResources provides localized.resources,
+                LocalConfiguration provides localized.resources.configuration,
+                LocalLayoutDirection provides LayoutDirection.Rtl,
+                LocalDensity provides Density(LocalDensity.current.density, fontScale = 1.5f)
+            ) {
+                SafeKeyTheme(
+                    themeMode = AppSettings.THEME_LIGHT,
+                    dynamicColor = false,
+                    hapticEnabled = false
+                ) {
+                    Box(Modifier.width(320.dp).testTag("arabic-language")) {
+                        LanguageSettingsScreen(
+                            onBack = { wentBack = true },
+                            onLanguageChanged = { chosen = it }
+                        )
+                    }
+                }
+            }
+        }
+
+        val title = compose.onNodeWithText("اللغة").assertIsDisplayed()
+        val back = compose.onNodeWithContentDescription("رجوع").assertIsDisplayed()
+        assertTrue("Back button belongs on the right in Arabic",
+            back.getUnclippedBoundsInRoot().left >= title.getUnclippedBoundsInRoot().right)
+        saveFrame("16-arabic-language", compose.onNodeWithTag("arabic-language").captureToImage())
+        val arabic = compose.onNodeWithText("العربية").performScrollTo().assertIsDisplayed()
+        arabic.performClick()
+        compose.runOnIdle { assertEquals("ar", chosen) }
+        back.performClick()
+        compose.runOnIdle { assertTrue(wentBack) }
+    }
+
+    @Test
+    fun pinKeypadKeepsNumericOrderInArabicLayout() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val localized = LanguagePrefs.localizedContext(context, Locale.forLanguageTag("ar"))
+        var entered = ""
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalContext provides localized,
+                LocalResources provides localized.resources,
+                LocalLayoutDirection provides LayoutDirection.Rtl
+            ) {
+                Box(Modifier.width(320.dp).testTag("arabic-pin")) {
+                    PinPadScreen(
+                        title = stringResource(R.string.pin_verify_title),
+                        onPinEntered = { entered = it }
+                    )
+                }
+            }
+        }
+        val one = compose.onNodeWithText("1").assertIsDisplayed()
+        val three = compose.onNodeWithText("3").assertIsDisplayed()
+        assertTrue("Numeric keypad must not be mirrored",
+            one.getUnclippedBoundsInRoot().left < three.getUnclippedBoundsInRoot().left)
+        saveFrame("17-arabic-pin", compose.onNodeWithTag("arabic-pin").captureToImage())
+        (1..6).forEach { compose.onNodeWithText(it.toString()).performClick() }
+        compose.runOnIdle { assertEquals("123456", entered) }
     }
 
     private fun capture(name: String, density: Float): List<Int> {

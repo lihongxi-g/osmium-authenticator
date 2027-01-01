@@ -32,10 +32,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.safekey.authenticator.MainViewModel
@@ -62,6 +64,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 
 /**
@@ -121,8 +124,9 @@ fun AppearanceSettingsScreen(
                 title = stringResource(R.string.font_family_title),
                 description = stringResource(R.string.font_family_desc),
                 trailing = {
+                    val font = if (LanguagePrefs.isArabic(context)) AppSettings.FONT_FAMILY_SYSTEM else settings.fontFamily
                     Text(
-                        text = stringResource(fontFamilyLabelRes(settings.fontFamily)),
+                        text = stringResource(fontFamilyLabelRes(font)),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -237,6 +241,7 @@ fun AppearanceSettingsScreen(
                             "ru" -> stringResource(R.string.lang_ru)
                             "fr" -> stringResource(R.string.lang_fr)
                             "hi" -> stringResource(R.string.lang_hi)
+                            "ar" -> stringResource(R.string.lang_ar)
                             else -> stringResource(R.string.lang_system)
                         },
                         style = MaterialTheme.typography.labelLarge,
@@ -278,6 +283,15 @@ fun FontFamilySettingsScreen(
                 .scrollBelowTopBar(padding)
                 .padding(horizontal = 8.dp)
         ) {
+            if (LanguagePrefs.isArabic(context)) {
+                Text(
+                    text = stringResource(R.string.font_arabic_system_note),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                return@Column
+            }
             if (isChineseUi(context)) {
                 FontUnavailableNotice(onOpenLanguage = { vm.nav.push(Screen.LanguageSettings) })
                 return@Column
@@ -912,6 +926,9 @@ private fun SettingsChoiceRow(
         Text(
             text = title,
             style = MaterialTheme.typography.bodyLarge,
+            // Language endonyms keep their own text direction, but line up with
+            // the start of the row (including Latin names in an Arabic UI).
+            textAlign = if (LocalLayoutDirection.current == LayoutDirection.Rtl) TextAlign.Right else TextAlign.Left,
             modifier = Modifier.weight(1f)
         )
         RadioButton(selected = selected, onClick = onClick)
@@ -932,5 +949,6 @@ private val LANGUAGE_CHOICES: List<Pair<String, Int>> = listOf(
     "de" to R.string.lang_de,
     "ru" to R.string.lang_ru,
     "fr" to R.string.lang_fr,
-    "hi" to R.string.lang_hi
+    "hi" to R.string.lang_hi,
+    "ar" to R.string.lang_ar
 )
