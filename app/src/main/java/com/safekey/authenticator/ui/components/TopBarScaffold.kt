@@ -38,14 +38,19 @@ import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.safekey.authenticator.ui.theme.LocalTopBarBlur
 import com.safekey.authenticator.ui.theme.LocalTopBarBlurRadiusDp
 import kotlin.math.ceil
 
-private val TopBarFadeHeight = 14.dp
+private val TopBarFadeLead = 24.dp
 private const val TopBarSampleScale = 0.5f
+
+// The wider the blur, the farther the frost eases into the sharp content.
+// Cap the work to a short strip even at the maximum radius.
+private fun topBarFadeTail(radiusDp: Int) = (20f + 0.45f * radiusDp).coerceAtMost(42f).dp
 
 internal fun supportsTopBarBlur(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
@@ -94,16 +99,7 @@ fun Scaffold(
 
         val topBarPlaceables = subcompose("topBar") {
             Box(Modifier.fillMaxWidth()) {
-                if (sourceLayer != null) {
-                    TopBarBackdrop(
-                        source = sourceLayer,
-                        background = background,
-                        radiusDp = radiusDp,
-                        modifier = Modifier.matchParentSize()
-                    )
-                } else {
-                    Box(Modifier.matchParentSize().background(background))
-                }
+                if (sourceLayer == null) Box(Modifier.matchParentSize().background(background))
                 topBar()
             }
         }.map { it.measure(loose) }
@@ -133,12 +129,30 @@ fun Scaffold(
             }
         }.map { it.measure(constraints) }
 
+        // Paint the frost behind the bar but over the body, without adding
+        // the fade tail to the bar's measured height or scroll/touch insets.
+        val backdropPlaceables = if (sourceLayer != null && topBarHeight > 0) {
+            val barHeight = with(density) { topBarHeight.toDp() }
+            subcompose("backdrop") {
+                TopBarBackdrop(
+                    source = sourceLayer,
+                    background = background,
+                    radiusDp = radiusDp,
+                    barHeight = barHeight,
+                    modifier = Modifier.fillMaxWidth().height(barHeight + topBarFadeTail(radiusDp))
+                )
+            }.map { it.measure(loose) }
+        } else {
+            emptyList()
+        }
+
         val fabPlaceables = subcompose("fab") { floatingActionButton() }
             .map { it.measure(loose) }
         val fab = fabPlaceables.firstOrNull { it.width > 0 && it.height > 0 }
 
         layout(width, height) {
             bodyPlaceables.forEach { it.placeRelative(0, 0) }
+            backdropPlaceables.forEach { it.placeRelative(0, 0) }
             topBarPlaceables.forEach { it.placeRelative(0, 0) }
             if (fab != null) {
                 val margin = 16.dp.roundToPx()
@@ -161,6 +175,7 @@ internal fun TopBarBlurPreview(
 ) {
     val scheme = MaterialTheme.colorScheme
     val source = rememberTopBarBackdropSource(enabled)
+    val barHeight = 48.dp
     Box(modifier.height(104.dp).clipToBounds().background(scheme.background)) {
         val sample = Modifier.matchParentSize()
         Canvas(if (source != null) sample.topBarBackdropSource(source, scheme.background) else sample) {
@@ -169,12 +184,14 @@ internal fun TopBarBlurPreview(
             drawRect(scheme.primaryContainer, Offset(0f, splitY), Size(size.width, size.height - splitY))
             drawRect(scheme.primary, Offset(splitX, 0f), Size(size.width - splitX, size.height))
         }
-        Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
-            if (source != null) {
-                TopBarBackdrop(source, scheme.background, radiusDp, Modifier.matchParentSize())
-            } else {
-                Box(Modifier.matchParentSize().background(scheme.background))
-            }
+        if (source != null) {
+            TopBarBackdrop(
+                source, scheme.background, radiusDp, barHeight,
+                Modifier.fillMaxWidth().height(barHeight + topBarFadeTail(radiusDp))
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(barHeight), contentAlignment = Alignment.CenterStart) {
+            if (source == null) Box(Modifier.matchParentSize().background(scheme.background))
             Text(
                 text = label,
                 modifier = Modifier.fillMaxWidth(0.64f).padding(horizontal = 12.dp),
@@ -189,7 +206,7 @@ internal fun TopBarBlurPreview(
 
 /**
  * Records the composable's content into [layer] and draws it normally. The
- * recording is what the top bar replays, blurred and clipped to its own bounds.
+ * recording is what the top bar replays, blurred and faded into the page.
  */
 private fun Modifier.topBarBackdropSource(layer: GraphicsLayer, background: Color): Modifier =
     drawWithContent {
@@ -212,7 +229,8 @@ private fun TopBarBackdrop(
     source: GraphicsLayer,
     background: Color,
     radiusDp: Int,
-    modifier: Modifier = Modifier
+    barHeight: Dp,
+    modifier: Modifier
 ) {
     val sample = rememberGraphicsLayer()
     Box(
@@ -221,26 +239,35 @@ private fun TopBarBackdrop(
             // drawn by the next sibling, outside this layer.
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithCache {
+                if (size.isEmpty()) return@drawWithCache onDrawBehind {}
+                val barHeightPx = barHeight.toPx()
                 val radius = radiusDp.dp.toPx()
                 val sampleRadius = radius * TopBarSampleScale
                 val tint = background.copy(alpha = if (background.luminance() < 0.5f) 0.66f else 0.54f)
-                // Give the Gaussian kernel real page pixels below the band. The
-                // final composite still clips to the bar, not the larger sample.
+                // Give the kernel real pixels past even the end of the fade.
+                // Only the strip above that boundary is composited over the page.
                 val sampleSize = IntSize(
                     ceil(size.width * TopBarSampleScale).toInt(),
                     ceil((size.height + 2f * radius) * TopBarSampleScale).toInt()
                 )
                 sample.clip = true
                 sample.renderEffect = BlurEffect(sampleRadius, sampleRadius, TileMode.Clamp)
+                // Fade across both sides of the bar edge, easing to zero so
+                // neither the start nor the end reads as a horizontal seam.
                 val fade = Brush.verticalGradient(
-                    colors = listOf(Color.Black, Color.Transparent),
-                    startY = (size.height - TopBarFadeHeight.toPx()).coerceAtLeast(0f),
+                    0f to Color.Black,
+                    0.15f to Color.Black.copy(alpha = 0.96f),
+                    0.34f to Color.Black.copy(alpha = 0.75f),
+                    0.50f to Color.Black.copy(alpha = 0.47f),
+                    0.70f to Color.Black.copy(alpha = 0.22f),
+                    0.88f to Color.Black.copy(alpha = 0.045f),
+                    1f to Color.Transparent,
+                    startY = (barHeightPx - TopBarFadeLead.toPx()).coerceAtLeast(0f),
                     endY = size.height
                 )
                 onDrawBehind {
-                    if (size.isEmpty()) return@onDrawBehind
                     if (source.size.width == 0 || !drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
-                        drawRect(background)
+                        drawRect(background, size = Size(size.width, barHeightPx.coerceAtMost(size.height)))
                         return@onDrawBehind
                     }
                     sample.record(this, layoutDirection, sampleSize) {
