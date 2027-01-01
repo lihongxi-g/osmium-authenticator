@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -255,6 +256,9 @@ private fun TopBarBackdrop(
                 )
                 sample.clip = true
                 sample.renderEffect = BlurEffect(sampleRadius, sampleRadius, TileMode.Clamp)
+                // Leave a clear pixel guard at the offscreen edge: the GPU
+                // can partially blend the last row of a full-size DstIn mask.
+                val fadeEnd = size.height - minOf(2f, size.height * 0.25f)
                 // Fade across both sides of the bar edge, easing to zero so
                 // neither the start nor the end reads as a horizontal seam.
                 val fade = Brush.verticalGradient(
@@ -265,8 +269,8 @@ private fun TopBarBackdrop(
                     0.70f to Color.Black.copy(alpha = 0.22f),
                     0.88f to Color.Black.copy(alpha = 0.045f),
                     1f to Color.Transparent,
-                    startY = (barHeightPx - TopBarFadeLead.toPx()).coerceAtLeast(0f),
-                    endY = size.height
+                    startY = (barHeightPx.coerceAtMost(fadeEnd) - TopBarFadeLead.toPx()).coerceAtLeast(0f),
+                    endY = fadeEnd
                 )
                 onDrawBehind {
                     if (source.size.width == 0 || !drawContext.canvas.nativeCanvas.isHardwareAccelerated) {
@@ -280,8 +284,10 @@ private fun TopBarBackdrop(
                         }
                         drawRect(tint)
                     }
-                    scale(1f / TopBarSampleScale, 1f / TopBarSampleScale, pivot = Offset.Zero) {
-                        drawLayer(sample)
+                    clipRect(bottom = fadeEnd) {
+                        scale(1f / TopBarSampleScale, 1f / TopBarSampleScale, pivot = Offset.Zero) {
+                            drawLayer(sample)
+                        }
                     }
                     drawRect(brush = fade, blendMode = BlendMode.DstIn)
                 }

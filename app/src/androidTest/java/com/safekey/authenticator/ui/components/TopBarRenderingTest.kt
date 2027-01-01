@@ -163,9 +163,20 @@ class TopBarRenderingTest {
             val image = compose.onNodeWithTag("transition").captureToImage()
             saveFrame(name, image)
             val pixels = image.toPixelMap()
+            val x = pixels.width / 2
+            val edge = (64 * density).roundToInt()
+            fun strengthAt(y: Int): Float = pixels[x, y].red.let { if (dark) 1f - it else it }
+            if (enabled.value) {
+                // Sampling only spaced-apart points missed a bright single-pixel
+                // row at the offscreen layer's bottom. Check every physical row.
+                val first = edge - (22 * density).roundToInt()
+                val last = edge + (52 * density).roundToInt()
+                val spike = (first until last).maxBy { strengthAt(it + 1) - strengthAt(it) }
+                val increase = strengthAt(spike + 1) - strengthAt(spike)
+                assertTrue("The fade must not leave a line at row ${spike + 1}: increase=$increase", increase <= 0.015f)
+            }
             return listOf(-22, -8, -2, 0, 2, 8, 16, 24, 52).map { delta ->
-                val value = pixels[pixels.width / 2, ((64 + delta) * density).roundToInt()].red
-                if (dark) 1f - value else value
+                strengthAt(((64 + delta) * density).roundToInt())
             }
         }
 
