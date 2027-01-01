@@ -120,7 +120,9 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;36.0.0"
           sudo chmod a+rw /dev/kvm
       - name: Build debug and instrumented test APKs
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+          ./gradlew --stop
       - name: Exercise the actual Compose top bar on Android 15
         uses: ReactiveCircus/android-emulator-runner@5d6e86df22ab11632167a1a6b0c9ab0dc3469586 # v2.36.0
         with:
@@ -128,6 +130,8 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          # Keep hardware-accelerated OpenGL rendering, but avoid flaky Vulkan emulation.
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -feature -Vulkan
           # Leave the isolated debug app installed until its synthetic frames are pulled.
           script: >-
             bash -euo pipefail -c '

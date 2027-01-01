@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
@@ -284,12 +283,17 @@ private fun TopBarBackdrop(
                         }
                         drawRect(tint)
                     }
-                    clipRect(bottom = fadeEnd) {
-                        scale(1f / TopBarSampleScale, 1f / TopBarSampleScale, pivot = Offset.Zero) {
-                            drawLayer(sample)
-                        }
+                    scale(1f / TopBarSampleScale, 1f / TopBarSampleScale, pivot = Offset.Zero) {
+                        drawLayer(sample)
                     }
-                    drawRect(brush = fade, blendMode = BlendMode.DstIn)
+                    // Overscan the mask geometry; its transparent tail must
+                    // fully clear the boundary of the offscreen layer too.
+                    drawRect(
+                        brush = fade,
+                        topLeft = Offset(-2f, -2f),
+                        size = Size(size.width + 4f, size.height + 4f),
+                        blendMode = BlendMode.DstIn
+                    )
                 }
             }
     )

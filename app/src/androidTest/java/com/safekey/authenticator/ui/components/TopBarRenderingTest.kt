@@ -319,11 +319,14 @@ class TopBarRenderingTest {
                     dynamicColor = false,
                     hapticEnabled = false
                 ) {
-                    Box(Modifier.width(320.dp).testTag("arabic-language")) {
-                        LanguageSettingsScreen(
-                            onBack = { wentBack = true },
-                            onLanguageChanged = { chosen = it }
-                        )
+                    // The renderer is tested separately with a pixel fixture.
+                    CompositionLocalProvider(LocalTopBarBlur provides false) {
+                        Box(Modifier.width(320.dp).testTag("arabic-language")) {
+                            LanguageSettingsScreen(
+                                onBack = { wentBack = true },
+                                onLanguageChanged = { chosen = it }
+                            )
+                        }
                     }
                 }
             }
