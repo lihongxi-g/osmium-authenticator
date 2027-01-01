@@ -118,6 +118,53 @@ class TopBarRenderingTest {
     }
 
     @Test
+    fun backdropFadesAcrossTheBarEdgeIntoThePage() {
+        val dark = mutableStateOf(false)
+        val enabled = mutableStateOf(true)
+        var density = 1f
+        compose.setContent {
+            density = LocalDensity.current.density
+            val page = if (dark.value) Color.White else Color.Black
+            val bar = if (dark.value) Color.Black else Color.White
+            MaterialTheme(colorScheme = lightColorScheme(background = bar)) {
+                CompositionLocalProvider(LocalTopBarBlur provides enabled.value) {
+                    Scaffold(
+                        modifier = Modifier.testTag("transition"),
+                        topBar = { Box(Modifier.fillMaxWidth().height(64.dp)) }
+                    ) {
+                        Box(Modifier.fillMaxSize().background(page))
+                    }
+                }
+            }
+        }
+
+        fun profile(name: String, dark: Boolean): List<Float> {
+            val image = compose.onNodeWithTag("transition").captureToImage()
+            saveFrame(name, image)
+            val pixels = image.toPixelMap()
+            return listOf(-22, -8, -2, 0, 2, 8, 16, 24, 52).map { delta ->
+                val value = pixels[pixels.width / 2, ((64 + delta) * density).roundToInt()].red
+                if (dark) 1f - value else value
+            }
+        }
+
+        fun assertSeamless(profile: List<Float>) {
+            assertTrue("The frost must extend into the page, then disappear completely: $profile",
+                profile[5] >= 0.10f && profile[5] > profile[7] + 0.03f && profile.last() <= 0.01f)
+            assertTrue("The tint should ease out without a jump across the edge: $profile",
+                profile.zipWithNext().all { (a, b) -> a + 0.01f >= b } &&
+                    profile[2] - profile[4] < 0.10f)
+        }
+
+        assertSeamless(profile("13-transition-light", dark = false))
+        compose.runOnIdle { dark.value = true }
+        assertSeamless(profile("14-transition-dark", dark = true))
+        compose.runOnIdle { enabled.value = false }
+        assertTrue("With blur off, the page must remain untouched below the bar",
+            profile("15-transition-off", dark = true).drop(4).all { it <= 0.01f })
+    }
+
+    @Test
     fun fixedPaletteMatchesReferenceAndWallpaperColorsStillUseAndroid() {
         val dark = mutableStateOf(false)
         val dynamic = mutableStateOf(false)
