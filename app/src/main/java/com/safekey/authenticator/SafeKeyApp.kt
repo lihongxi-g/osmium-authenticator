@@ -88,7 +88,7 @@ class SafeKeyApp : Application() {
                     }
                     AppLog.d(
                         "previous exit: $reason status=${exit.status} imp=${exit.importance} " +
-                            "pss=${exit.pss / 1024}KB rss=${exit.rss / 1024}KB " +
+                            "pss=${exit.pss / 1024}MB rss=${exit.rss / 1024}MB " +
                             "at=${exit.timestamp} desc=${exit.description}"
                     )
                     val trace = runCatching {
